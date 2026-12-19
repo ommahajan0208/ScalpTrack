@@ -9,6 +9,7 @@ Conventions (spec Section 6.1):
 from __future__ import annotations
 
 import hashlib
+import io
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -18,6 +19,9 @@ import numpy as np
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 DEFAULT_EXTENSIONS = (".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff", ".webp")
+MAX_UPLOAD_BYTES = 15 * 1024 * 1024
+MAX_DECODED_PIXELS = 20_000_000
+NORMALIZED_MAX_SIDE = 1024
 
 
 class ImageLoadError(ValueError):
@@ -75,6 +79,7 @@ def load_image(
     path: str | Path,
     extensions: Iterable[str] = DEFAULT_EXTENSIONS,
     min_side_px: int = 1,
+    max_decoded_pixels: int = MAX_DECODED_PIXELS,
 ) -> ImageRecord:
     """Validate and decode an image file into an RGB ``uint8`` array plus metadata.
 
@@ -95,6 +100,10 @@ def load_image(
     notes: list[str] = []
     try:
         with Image.open(path) as im:
+            if im.width * im.height > max_decoded_pixels:
+                raise ImageLoadError(
+                    f"Image {path.name} has {im.width * im.height:,} decoded pixels; limit is {max_decoded_pixels:,}"
+                )
             im.load()  # force full decode so truncated files fail here
             fmt = im.format
             mode = im.mode
@@ -111,6 +120,8 @@ def load_image(
                 rgb = np.repeat(arr.astype(np.uint8)[..., None], 3, axis=2)
             else:
                 rgb = np.asarray(transposed.convert("RGB"), dtype=np.uint8)
+    except ImageLoadError:
+        raise
     except (UnidentifiedImageError, OSError, SyntaxError) as exc:
         raise ImageLoadError(f"Corrupt or unreadable image {path.name}: {exc}") from exc
 
@@ -130,6 +141,44 @@ def load_image(
         exif_transposed=bool(exif_changed),
         notes=notes,
     )
+
+
+def decode_upload(
+    data: bytes,
+    *,
+    min_side_px: int = 128,
+    max_bytes: int = MAX_UPLOAD_BYTES,
+    max_decoded_pixels: int = MAX_DECODED_PIXELS,
+    max_side_px: int = NORMALIZED_MAX_SIDE,
+) -> np.ndarray:
+    """Decode and deterministically normalize an upload without network or unbounded allocation."""
+    if not data:
+        raise ImageLoadError("The uploaded file is empty")
+    if len(data) > max_bytes:
+        raise ImageLoadError(f"The uploaded file is {len(data) / 1024**2:.1f} MB; limit is {max_bytes / 1024**2:.0f} MB")
+    try:
+        with Image.open(io.BytesIO(data)) as im:
+            if im.width * im.height > max_decoded_pixels:
+                raise ImageLoadError(
+                    f"Image has {im.width * im.height:,} decoded pixels; limit is {max_decoded_pixels:,}"
+                )
+            im.load()
+            im = ImageOps.exif_transpose(im).convert("RGB")
+            if min(im.size) < min_side_px:
+                raise ImageLoadError(
+                    f"Image is {im.size[0]}x{im.size[1]}px, below the minimum side {min_side_px}px"
+                )
+            im.thumbnail((max_side_px, max_side_px), Image.Resampling.LANCZOS)
+            # Re-encode once so downstream consumers see bounded, canonical RGB data.
+            normalized = io.BytesIO()
+            im.save(normalized, format="PNG", optimize=False)
+            normalized.seek(0)
+            with Image.open(normalized) as bounded:
+                return np.ascontiguousarray(np.asarray(bounded.convert("RGB"), dtype=np.uint8))
+    except ImageLoadError:
+        raise
+    except (UnidentifiedImageError, OSError, SyntaxError) as exc:
+        raise ImageLoadError("Corrupt or unreadable image upload") from exc
 
 
 def _exif_orientation(im: Image.Image) -> int | None:

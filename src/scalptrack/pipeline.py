@@ -22,6 +22,7 @@ from .preprocessing import to_gray
 from .quality import assess_quality
 from .schema import Status, empty_result
 from .stereo import compute_stereo
+from .logging_utils import request_id as new_request_id
 
 
 @contextmanager
@@ -76,6 +77,7 @@ def analyze_image(
     pixel_scale_um_per_px: float | None = None,
     scale_source: str | None = None,
     cascade=None,
+    request_id: str | None = None,
 ) -> dict:
     """Assemble the analysis record for one image (path or RGB array) and optional native-pixel ROI.
 
@@ -88,6 +90,7 @@ def analyze_image(
     t_all = time.perf_counter()
     timings: dict[str, float] = {}
     result = empty_result(image_id)
+    result["request_id"] = request_id or new_request_id()
     result["run_config_id"] = config_id(config)
     result["provenance"] = provenance
     result["run"] = {

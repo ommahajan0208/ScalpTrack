@@ -9,6 +9,7 @@ from scalptrack.io_utils import (
     crop_roi,
     describe_array,
     load_image,
+    decode_upload,
     pixel_neighbourhood,
     resize_with_record,
     validate_roi,
@@ -75,6 +76,28 @@ def test_truncated_png_is_rejected(tmp_path, png_path):
 def test_min_side_enforced(png_path):
     with pytest.raises(ImageLoadError, match="below the minimum"):
         load_image(png_path, min_side_px=500)
+
+
+def test_upload_byte_limit_and_pixel_limit(hair_rgb):
+    import io
+
+    stream = io.BytesIO()
+    Image.fromarray(hair_rgb).save(stream, format="PNG")
+    with pytest.raises(ImageLoadError, match="limit"):
+        decode_upload(stream.getvalue(), max_bytes=10)
+    huge = io.BytesIO()
+    Image.fromarray(np.zeros((300, 300, 3), dtype=np.uint8)).save(huge, format="PNG")
+    with pytest.raises(ImageLoadError, match="decoded pixels"):
+        decode_upload(huge.getvalue(), max_decoded_pixels=100)
+
+
+def test_upload_normalizes_alpha_and_grayscale(hair_rgb):
+    import io
+
+    stream = io.BytesIO()
+    Image.fromarray(np.zeros((140, 160, 4), dtype=np.uint8)).save(stream, format="PNG")
+    out = decode_upload(stream.getvalue())
+    assert out.shape == (140, 160, 3) and out.dtype == np.uint8
 
 
 def test_directory_rejected(tmp_path):

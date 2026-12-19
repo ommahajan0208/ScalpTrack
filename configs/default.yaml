@@ -48,6 +48,14 @@ datasets:
 image:
   supported_extensions: [".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff", ".webp"]
   min_side_px: 32
+  max_decoded_pixels: 20000000
+
+deep:
+  backbone: mobilenet_v2
+  weights_path: models/weights/mobilenet_v2-7ebf99e0.pth
+  # First eight SHA-256 characters used by the torchvision asset filename.
+  weights_sha256: 7ebf99e0
+  torch_threads: 2
 
 quality:
   blur_laplacian_var_min: 60.0      # empirical development choice, not a universal cutoff

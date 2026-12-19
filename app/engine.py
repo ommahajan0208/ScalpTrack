@@ -18,7 +18,9 @@ from __future__ import annotations
 
 import io
 import json
+import logging
 import sys
+import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -36,9 +38,14 @@ from scalptrack import deep  # noqa: E402
 from scalptrack.config import load_config, project_path  # noqa: E402
 from scalptrack.pipeline import analyze_image  # noqa: E402
 from scalptrack.segmentation import overlay_mask  # noqa: E402
+from scalptrack.io_utils import decode_upload as _decode_upload  # noqa: E402
+from scalptrack.logging_utils import configure_logging  # noqa: E402
 
 MAX_SIDE_PX = 1024  # uploads are downscaled to roughly the training resolution (720 x 472)
 MIN_SIDE_PX = 128
+MAX_DECODED_PIXELS = 20_000_000
+LOGGER = logging.getLogger("scalptrack.app")
+configure_logging()
 
 
 class UploadError(ValueError):
@@ -66,12 +73,21 @@ def load_resources() -> Resources:
     if not path.is_file():
         return Resources(cfg, None, None, None, None, model_error=(
             f"No trained model at {path}. Run: python scripts/embed_dataset.py, then python scripts/train_deep.py"))
-    bundle = joblib.load(path)
+    try:
+        bundle = joblib.load(path)
+        deep.validate_bundle(bundle)
+    except Exception as exc:
+        return Resources(cfg, None, None, None, None, model_error=f"The deep model bundle is incompatible: {exc}")
     if "match_scorer" not in bundle:
         return Resources(cfg, None, None, None, None, model_error=(
             f"The model at {path} is outdated (no per-condition match scores). Re-run: python scripts/train_deep.py"))
     report_path = project_path(cfg, "results", "model_v2", "metrics.json")
     report = json.loads(report_path.read_text(encoding="utf-8")) if report_path.is_file() else {}
+    try:
+        weights = Path(cfg["root"]) / cfg["deep"]["weights_path"]
+        backbone = deep.Backbone(weights, cfg["deep"]["weights_sha256"], cfg["deep"].get("torch_threads"))
+    except Exception as exc:
+        return Resources(cfg, None, None, None, None, model_error=f"Deep runtime is unavailable: {exc}")
     return Resources(
         cfg=cfg,
         bundle=bundle,
@@ -80,7 +96,7 @@ def load_resources() -> Resources:
         ood_threshold=float(bundle["ood_similarity_threshold"]),
         test_metrics=report.get("after_embedding_head_v2_split"),
         report=report,
-        backbone=deep.Backbone(),
+        backbone=backbone,
     )
 
 
@@ -102,8 +118,12 @@ def decode_upload(data: bytes) -> np.ndarray:
     """Decode an uploaded file to an EXIF-corrected RGB array, downscaled to ``MAX_SIDE_PX``."""
     if not data:
         raise UploadError("The file is empty.")
+    if len(data) > 15 * 1024 * 1024:
+        raise UploadError("The uploaded file exceeds the 15 MB limit.")
     try:
         with Image.open(io.BytesIO(data)) as im:
+            if im.width * im.height > MAX_DECODED_PIXELS:
+                raise UploadError("The image has too many decoded pixels.")
             im.load()
             im = ImageOps.exif_transpose(im).convert("RGB")
     except (UnidentifiedImageError, OSError) as exc:
@@ -140,7 +160,13 @@ def classify(rgb: np.ndarray, res: Resources) -> dict:
 
 def analyze(rgb: np.ndarray, res: Resources) -> dict:
     """Run the classifier and the existing measurement pipeline on one image."""
-    result = analyze_image(rgb, None, None, res.cfg, provenance="real", image_id="upload")
+    request_id = uuid.uuid4().hex
+    try:
+        result = analyze_image(rgb, None, None, res.cfg, provenance="real", image_id="upload",
+                               request_id=request_id)
+    except Exception as exc:
+        LOGGER.exception("analysis_failed request_id=%s stage=pipeline", request_id)
+        raise UploadError(f"Analysis failed (reference {request_id[:12]}).") from exc
     if result.get("status") == "failed":
         raise UploadError(result.get("error", "Analysis failed."))
     cls = classify(rgb, res)

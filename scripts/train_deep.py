@@ -385,6 +385,7 @@ def main() -> int:
         "match_scorer": scorer, "match_level": match_level,
         "healthy_label": HEALTHY if len(H) else None, "healthy_threshold": HEALTHY_THRESHOLD, "seed": seed, "versions": package_versions(),
         "model_id": f"{source}__mobilenetv2_linear_C{best_C:g}__seed{seed}",
+        "deep_runtime": deep.runtime_compatibility(),
         "split": "v2 (copy groups verified by ORB, grouped 70/15/15)",
     }
     joblib.dump(bundle, model_dir / "deep_bundle.joblib", compress=3)

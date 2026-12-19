@@ -13,6 +13,7 @@ The same embeddings support:
 
 from __future__ import annotations
 
+import hashlib
 import os
 from pathlib import Path
 
@@ -27,18 +28,40 @@ _MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32)
 _STD = np.array([0.229, 0.224, 0.225], dtype=np.float32)
 
 
+class WeightAssetError(RuntimeError):
+    """The offline pretrained backbone asset is unavailable or invalid."""
+
+
 class Backbone:
     """Frozen MobileNetV2 feature extractor (global-average-pooled, L2-normalised)."""
 
-    def __init__(self, threads: int | None = None):
+    def __init__(self, weights_path: str | Path, weights_sha256: str, threads: int | None = None):
         import torch
-        import torchvision.models as models
+        try:
+            import torchvision.models as models
+        except Exception as exc:
+            raise RuntimeError("Torchvision is not importable; install the supported torch/torchvision pair") from exc
 
-        torch.set_num_threads(threads or os.cpu_count() or 4)
-        net = models.mobilenet_v2(weights=models.MobileNet_V2_Weights.IMAGENET1K_V2)
+        path = Path(weights_path)
+        if not path.is_file():
+            raise WeightAssetError(f"MobileNetV2 weight asset is missing: {path}")
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        if not digest.lower().startswith(weights_sha256.lower()):
+            raise WeightAssetError(
+                f"MobileNetV2 weight asset checksum mismatch for {path}; expected prefix {weights_sha256}, got {digest}"
+            )
+
+        torch.set_num_threads(threads or min(os.cpu_count() or 4, 2))
+        net = models.mobilenet_v2(weights=None)
+        try:
+            state = torch.load(path, map_location="cpu", weights_only=True)
+        except TypeError:  # torch < 2.0 compatibility for old cached environments
+            state = torch.load(path, map_location="cpu")
+        net.load_state_dict(state.get("state_dict", state), strict=True)
         net.classifier = torch.nn.Identity()  # drop dropout + the 1000-class ImageNet head; keep pooled features
         self.net = net.eval()
         self.torch = torch
+
 
     @staticmethod
     def preprocess(rgb: np.ndarray) -> np.ndarray:
@@ -71,6 +94,29 @@ class Backbone:
             if progress and (s // batch_size) % 25 == 0:
                 print(f"[embed] {min(s + batch_size, len(paths))}/{len(paths)}", flush=True)
         return np.concatenate(chunks) if chunks else np.zeros((0, EMBED_DIM), np.float32)
+
+
+def runtime_compatibility() -> dict[str, str]:
+    """Return versions used in the deep runtime without loading weights."""
+    import torch
+    import torchvision
+
+    return {"torch": torch.__version__, "torchvision": torchvision.__version__, "backbone": BACKBONE}
+
+
+def validate_bundle(bundle: dict) -> None:
+    """Fail closed for bundles that cannot be interpreted by this runtime."""
+    required = ("bundle_version", "model_id", "backbone", "classes", "match_scorer", "model", "deep_runtime")
+    missing = [key for key in required if key not in bundle]
+    if missing:
+        raise ValueError(f"Incompatible deep model bundle; missing: {', '.join(missing)}")
+    if bundle["backbone"] != BACKBONE:
+        raise ValueError(f"Incompatible deep model backbone '{bundle['backbone']}', expected '{BACKBONE}'")
+    runtime = runtime_compatibility()
+    saved = bundle["deep_runtime"]
+    for key in ("torch", "torchvision", "backbone"):
+        if saved.get(key) != runtime[key]:
+            raise ValueError(f"Incompatible deep runtime {key}: bundle has {saved.get(key)!r}, runtime has {runtime[key]!r}")
 
 
 def load_rgb(path: Path) -> np.ndarray:

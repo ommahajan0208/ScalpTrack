@@ -135,7 +135,8 @@ with right:
                     except Exception:  # noqa: BLE001 - never show a stack trace to the user
                         st.session_state.pop("analysis", None)
                         status.update(label="Analysis failed", state="error")
-                        st.error("Something went wrong while analysing this image. Please try another photo.")
+                        engine.LOGGER.exception("analysis_failed stage=streamlit")
+                        st.error("Something went wrong while analysing this image. Please try another photo. Check the local logs for details.")
     else:
         st.session_state.pop("analysis", None)
         html_block("""

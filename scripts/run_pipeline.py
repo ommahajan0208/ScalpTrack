@@ -2,10 +2,10 @@
 
 Usage (from the project root):
     python scripts/run_pipeline.py --image path\\to\\image.jpg
-    python scripts/run_pipeline.py --image img.jpg --roi 100 80 420 360 --model models\\kaggle_hair_diseases\\baseline_bundle.joblib
+    python scripts/run_pipeline.py --image img.jpg --roi 100 80 420 360 --model models\\kaggle_hair_diseases\\deep_bundle.joblib
     python scripts/run_pipeline.py --synthetic-demo        # generated close-up, clearly labelled
 
-Without --model the script uses models/<primary source>/baseline_bundle.joblib if it exists,
+Without --model the script uses models/<primary source>/deep_bundle.joblib if it exists,
 otherwise classification is reported as unavailable. ROI is x0 y0 x1 y1 in original pixels (max exclusive).
 """
 
@@ -44,15 +44,28 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
     cfg = load_config(args.config)
 
-    model_path = args.model or project_path(
-        cfg, "models", cfg["datasets"]["primary"], "baseline_bundle.joblib"
-    )
-    try:
-        bundle = clf.load_bundle(model_path)
-        print(f"[pipeline] model: {bundle['model_id']} (provenance: {bundle['data_provenance']})")
-    except clf.ModelMissingError as exc:
-        bundle = None
-        print(f"[pipeline] {exc}")
+    use_deep = args.model is None
+    deep_resources = None
+    if use_deep:
+        from app import engine
+
+        deep_resources = engine.load_resources()
+        if deep_resources.model_error:
+            print(f"[pipeline] {deep_resources.model_error}", file=sys.stderr)
+            return 1
+        model_path = None
+    else:
+        model_path = args.model
+    if use_deep:
+        bundle = deep_resources.bundle
+        print(f"[pipeline] model: {bundle['model_id']} (deep MobileNetV2)")
+    else:
+        try:
+            bundle = clf.load_bundle(model_path)
+            print(f"[pipeline] model: {bundle['model_id']} (provenance: {bundle['data_provenance']})")
+        except clf.ModelMissingError as exc:
+            bundle = None
+            print(f"[pipeline] {exc}")
 
     if args.synthetic_demo:
         mask = syn.curved_shafts(7, 4.0, size=200, seed=cfg["seed"])["mask"]
@@ -64,16 +77,16 @@ def main(argv=None) -> int:
     else:
         source, provenance, image_id = args.image, "real", None
 
-    r = analyze_image(
-        source,
-        tuple(args.roi) if args.roi else None,
-        bundle,
-        cfg,
-        provenance=provenance,
-        image_id=image_id,
-        pixel_scale_um_per_px=args.pixel_scale_um,
-        scale_source=args.scale_source,
-    )
+    if use_deep:
+        from scalptrack.deep import load_rgb
+
+        rgb = source if args.synthetic_demo else load_rgb(args.image)
+        analysis = deep_resources and __import__("app.engine", fromlist=["analyze"]).analyze(rgb, deep_resources)
+        r = analysis["result"]
+    else:
+        r = analyze_image(source, tuple(args.roi) if args.roi else None, bundle, cfg,
+                          provenance=provenance, image_id=image_id,
+                          pixel_scale_um_per_px=args.pixel_scale_um, scale_source=args.scale_source)
     if r.get("status") == "failed":
         print(f"[pipeline] FAILED: {r['error']}", file=sys.stderr)
         return 1
