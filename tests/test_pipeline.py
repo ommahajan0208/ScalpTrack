@@ -22,6 +22,10 @@ def test_full_pipeline_without_model(cfg, png_path, tmp_path):
     assert r["hair_count"]["unit"] == "crossings" and r["hair_count"]["value"] == 4
     assert r["shaft_width"]["median_um"] is None and r["shaft_width"]["physical_status"] == "unavailable"
     assert r["faces"]["n_faces"] == 0
+    assert [b["capability"] for b in capability_badges(r)] == [
+        "Classification", "Quality", "Segmentation", "Hair measurement", "Stereo / depth", "ROI detection"
+    ]
+    assert all("Haar" not in b["capability"] for b in capability_badges(r))
     fig = result_panel(r, capability_badges(r), "test")
     paths = export_result(r, tmp_path / "out", "case", {"panel": fig})
     rec = json.loads(open(paths["json"], encoding="utf-8").read())

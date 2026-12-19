@@ -26,6 +26,20 @@ def png_path(tmp_path, hair_rgb):
 
 
 @pytest.fixture
+def synthetic_table(cfg):
+    """Small model-free classification table shared by bundle regression tests."""
+    from scalptrack import classification as clf
+    from scalptrack.audit import grouped_stratified_split
+
+    samples = syn.synthetic_classification_set(6, 2, seed=2, size=96)
+    table = clf.feature_table_from_arrays(samples, cfg)
+    table["split"] = grouped_stratified_split(
+        table["duplicate_group_id"], table["canonical_label"], (0.6, 0.2, 0.2), 0
+    ).values
+    return table
+
+
+@pytest.fixture
 def class_folder_dataset(tmp_path):
     """Tiny <root>/<split>/<class>/ export with one exact duplicate across splits and one corrupt file."""
     root = tmp_path / "proj"

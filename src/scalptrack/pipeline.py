@@ -215,29 +215,40 @@ def _stereo_summary(stereo_pair: dict, config: dict) -> dict:
 
 
 def capability_badges(result: dict) -> list[dict]:
-    """Short available/unavailable badges with reasons for the result panel."""
+    """Return the user-facing capability contract for a pipeline result.
+
+    These are deliberately separate capabilities.  In particular, segmentation and
+    hair measurements are supporting research outputs and must not be presented as
+    part of the classifier or as clinically validated measurements.
+    """
 
     def badge(name, status, reason):
         """One capability row for the result panel."""
         return {"capability": name, "status": status, "reason": reason}
 
+    quality = result.get("quality", {})
+    segmentation = result.get("segmentation", {})
+    hair_count = result.get("hair_count", {})
+    width = result.get("shaft_width", {})
+    stereo = result.get("stereo", {})
+    faces = result.get("faces", {})
     out = [
+        badge("Classification", result["classification"]["status"], result["classification"].get("reason", "")),
         badge(
             "Quality",
-            "ok" if result["quality"].get("measurement_eligible") else "warning",
-            ", ".join(result["quality"].get("flags", [])) or "no flags",
+            "ok" if quality.get("measurement_eligible") else "warning",
+            ", ".join(quality.get("flags", [])) or "no flags",
         ),
         badge(
-            "Classification", result["classification"]["status"], result["classification"].get("reason", "")
+            "Segmentation",
+            segmentation.get("status", str(Status.NOT_REQUESTED)),
+            segmentation.get("reason", "No segmentation result"),
         ),
-        badge("Line crossings", result["hair_count"]["status"], result["hair_count"]["reason"][:90]),
-        badge("Width (px)", result["shaft_width"]["status"], result["shaft_width"].get("reason", "")[:90]),
-        badge(
-            "Width (um)",
-            result["shaft_width"].get("physical_status", "unavailable"),
-            result["shaft_width"].get("physical_reason", "")[:90],
-        ),
-        badge("Stereo / 3-D", result["stereo"]["status"], result["stereo"]["reason"][:90]),
-        badge("Haar face", result["faces"]["status"], result["faces"].get("reason", "")[:90]),
+        badge("Hair measurement", hair_count.get("status", str(Status.NOT_REQUESTED)),
+              hair_count.get("reason", "No hair measurement result")),
+        badge("Stereo / depth", stereo.get("status", str(Status.UNAVAILABLE)),
+              stereo.get("reason", "No verified stereo pair/calibration supplied")),
+        badge("ROI detection", faces.get("status", str(Status.NOT_REQUESTED)),
+              faces.get("reason", "Face/ROI detection was not run")),
     ]
     return out

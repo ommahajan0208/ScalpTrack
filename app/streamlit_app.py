@@ -13,6 +13,10 @@ import engine
 import streamlit as st
 from condition_info import CONDITIONS, GENERAL_ROUTINE, RED_FLAGS
 
+# Imported lazily by the app module so the pipeline's capability vocabulary is
+# shared with the CLI/export paths without duplicating status logic here.
+from scalptrack.pipeline import capability_badges
+
 APP_DIR = Path(__file__).resolve().parent
 
 st.set_page_config(page_title="ScalpTrack · Scalp analysis", page_icon="🩺", layout="wide")
@@ -214,6 +218,24 @@ html_block(f"""
 <div class="st-verdict {'no_match' if verdict == 'healthy' else verdict}">
   <div class="ring" style="background: conic-gradient({ring_color} {deg}deg, #EFECE5 {deg}deg);"><span>{pct(ring_value)}</span></div>
   <div>{tag}<h2>{title}</h2><p>{body}</p></div>
+</div>""")
+
+# Supporting research paths are shown independently from the learned condition
+# result.  This keeps segmentation, measurements, depth and ROI detection from
+# being read as clinical validation of the classifier.
+badges = capability_badges(r)
+badge_rows = "".join(
+    f'<div class="st-bar"><div class="row"><span>{html.escape(b["capability"])}</span>'
+    f'<span><b style="color:var(--ink)">{html.escape(str(b["status"]))}</b> · '
+    f'{html.escape(str(b["reason"])[:120])}</span></div></div>'
+    for b in badges
+)
+html_block(f"""
+<div class="st-card" style="margin-top:14px">
+  <h3>Capabilities used</h3>
+  <div class="sub">Classification is the learned inference result. The other entries are supporting research
+  capabilities and are not clinically validated.</div>
+  {badge_rows}
 </div>""")
 
 if RES.healthy_threshold is None:

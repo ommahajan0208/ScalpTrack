@@ -33,7 +33,8 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-q"
+addopts = "-q --basetemp=.pytest-local"
+cache_dir = ".pytest-cache-local"
 
 [tool.ruff]
 line-length = 110
