@@ -41,118 +41,95 @@
       }
     }
   },
-  "leakage": {
-    "embedding_candidates": 108714,
-    "orb_confirmed_new_copy_pairs": 104679,
-    "groups_before": 7342,
-    "groups_after": 920,
-    "largest_group_after": 237,
-    "new_label_conflict_images_excluded": 0,
-    "test_with_train_neighbour_cos>=0.92_v1": 0.449944382647386,
-    "test_with_train_neighbour_cos>=0.92_v2": 0.0028422548555187117,
-    "median_nearest_train_cos_v1": 0.9153978824615479,
-    "median_nearest_train_cos_v2": 0.7571932077407837
-  },
-  "before_old_rf_v2_split": {
-    "accuracy": 0.4689720511605874,
-    "balanced_accuracy": 0.4692805773880407,
-    "macro_f1": 0.4410186931622787,
-    "weighted_f1": 0.4538341464131965
-  },
   "after_embedding_head_v2_split": {
-    "accuracy": 0.5532922785409758,
-    "balanced_accuracy": 0.5728855742260366,
-    "macro_f1": 0.5461996308430173,
-    "weighted_f1": 0.5454736625802158
+    "accuracy": 0.5537659876835623,
+    "balanced_accuracy": 0.5725333373792386,
+    "macro_f1": 0.5443271194270862,
+    "weighted_f1": 0.544432053383988
   },
   "after_per_class": {
     "alopecia_areata": {
-      "precision": 0.6967213114754098,
-      "recall": 0.4748603351955307,
-      "f1-score": 0.5647840531561462,
+      "precision": 0.717948717948718,
+      "recall": 0.4692737430167598,
+      "f1-score": 0.5675675675675675,
       "support": 179.0
     },
     "contact_dermatitis": {
-      "precision": 0.9150943396226415,
-      "recall": 0.2930513595166163,
-      "f1-score": 0.4439359267734554,
+      "precision": 0.9259259259259259,
+      "recall": 0.3021148036253776,
+      "f1-score": 0.45558086560364464,
       "support": 331.0
     },
     "folliculitis": {
-      "precision": 0.9456521739130435,
-      "recall": 0.5,
-      "f1-score": 0.6541353383458647,
+      "precision": 0.9444444444444444,
+      "recall": 0.4885057471264368,
+      "f1-score": 0.6439393939393939,
       "support": 174.0
     },
     "head_lice": {
-      "precision": 0.76,
-      "recall": 0.5956112852664577,
-      "f1-score": 0.6678383128295254,
+      "precision": 0.7529411764705882,
+      "recall": 0.6018808777429467,
+      "f1-score": 0.6689895470383276,
       "support": 319.0
     },
     "lichen_planus": {
-      "precision": 0.4326923076923077,
-      "recall": 0.47619047619047616,
-      "f1-score": 0.4534005037783375,
+      "precision": 0.4146341463414634,
+      "recall": 0.4497354497354497,
+      "f1-score": 0.43147208121827413,
       "support": 189.0
     },
     "male_pattern_baldness": {
-      "precision": 0.7327586206896551,
-      "recall": 0.9090909090909091,
-      "f1-score": 0.8114558472553699,
+      "precision": 0.7131147540983607,
+      "recall": 0.93048128342246,
+      "f1-score": 0.8074245939675174,
       "support": 187.0
     },
     "psoriasis": {
-      "precision": 0.3852140077821012,
-      "recall": 0.6111111111111112,
-      "f1-score": 0.47255369928400953,
+      "precision": 0.4031620553359684,
+      "recall": 0.6296296296296297,
+      "f1-score": 0.491566265060241,
       "support": 162.0
     },
     "seborrheic_dermatitis": {
-      "precision": 0.41818181818181815,
+      "precision": 0.42592592592592593,
       "recall": 0.7225130890052356,
-      "f1-score": 0.5297504798464492,
+      "f1-score": 0.5359223300970873,
       "support": 191.0
     },
     "telogen_effluvium": {
-      "precision": 0.36363636363636365,
-      "recall": 0.2233502538071066,
-      "f1-score": 0.27672955974842767,
+      "precision": 0.3445378151260504,
+      "recall": 0.20812182741116753,
+      "f1-score": 0.25949367088607594,
       "support": 197.0
     },
     "tinea_capitis": {
-      "precision": 0.4307692307692308,
+      "precision": 0.42424242424242425,
       "recall": 0.9230769230769231,
-      "f1-score": 0.5874125874125874,
+      "f1-score": 0.5813148788927336,
       "support": 182.0
     },
-    "micro avg": {
-      "precision": 0.5540796963946869,
-      "recall": 0.5532922785409758,
-      "f1-score": 0.5536857075136288,
-      "support": 2111.0
-    },
+    "accuracy": 0.5537659876835623,
     "macro avg": {
-      "precision": 0.608072017376257,
-      "recall": 0.5728855742260366,
-      "f1-score": 0.5461996308430173,
+      "precision": 0.6066877385859869,
+      "recall": 0.5725333373792386,
+      "f1-score": 0.5443271194270862,
       "support": 2111.0
     },
     "weighted avg": {
-      "precision": 0.6374757403233849,
-      "recall": 0.5532922785409758,
-      "f1-score": 0.5454736625802158,
+      "precision": 0.636183969163863,
+      "recall": 0.5537659876835623,
+      "f1-score": 0.544432053383988,
       "support": 2111.0
     }
   },
   "after_confusion_matrix": [
     [
-      85,
+      84,
       0,
       0,
       0,
       0,
-      28,
+      29,
       0,
       1,
       31,
@@ -160,22 +137,22 @@
     ],
     [
       0,
-      97,
+      100,
       2,
-      16,
-      11,
+      19,
+      9,
       0,
+      72,
       77,
-      81,
       0,
-      47
+      52
     ],
     [
       0,
       0,
-      87,
+      85,
       1,
-      42,
+      44,
       0,
       2,
       4,
@@ -186,12 +163,12 @@
       0,
       6,
       0,
-      190,
+      192,
       25,
       0,
-      11,
-      55,
-      28,
+      9,
+      53,
+      30,
       4
     ],
     [
@@ -199,35 +176,35 @@
       0,
       0,
       1,
-      90,
-      6,
+      85,
+      11,
       22,
       15,
       0,
       53
     ],
     [
-      7,
+      4,
       0,
       0,
       0,
       0,
-      170,
+      174,
       0,
       0,
-      8,
+      9,
       0
     ],
     [
       0,
-      2,
+      1,
       0,
       11,
+      1,
       0,
-      0,
-      99,
+      102,
       14,
-      8,
+      6,
       27
     ],
     [
@@ -243,16 +220,16 @@
       4
     ],
     [
-      26,
+      25,
       1,
       0,
       0,
-      40,
-      28,
+      41,
+      30,
       28,
       15,
-      44,
-      15
+      41,
+      16
     ],
     [
       2,
@@ -279,243 +256,349 @@
     "telogen_effluvium",
     "tinea_capitis"
   ],
-  "memorisation_1nn_test_accuracy": 0.5504500236854571,
   "validation_selection": [
     {
       "model": "linear_head_C0.003",
-      "val_macro_f1": 0.52861745856316,
-      "val_accuracy": 0.5298047276464543
+      "val_macro_f1": 0.5310164912237723,
+      "val_accuracy": 0.5323741007194245
     },
     {
       "model": "linear_head_C0.01",
-      "val_macro_f1": 0.5606805839358435,
+      "val_macro_f1": 0.5602370943477466,
       "val_accuracy": 0.5590955806783144
     },
     {
       "model": "linear_head_C0.03",
-      "val_macro_f1": 0.5783112926474756,
-      "val_accuracy": 0.5781089414182939
+      "val_macro_f1": 0.5776012456489414,
+      "val_accuracy": 0.578622816032888
     },
     {
       "model": "linear_head_C0.1",
-      "val_macro_f1": 0.5986812297788997,
-      "val_accuracy": 0.6002055498458376
+      "val_macro_f1": 0.5946199720124785,
+      "val_accuracy": 0.5976361767728674
     },
     {
       "model": "linear_head_C0.3",
-      "val_macro_f1": 0.584423379798846,
-      "val_accuracy": 0.5889003083247688
+      "val_macro_f1": 0.5748218211793172,
+      "val_accuracy": 0.5801644398766701
     },
     {
       "model": "linear_head_C1",
-      "val_macro_f1": 0.5974631197386295,
-      "val_accuracy": 0.6012332990750257
-    },
-    {
-      "model": "old_feature_random_forest",
-      "val_macro_f1": 0.4474300741008097,
-      "val_accuracy": 0.4527235354573484
-    },
-    {
-      "model": "1nn_memorisation_reference",
-      "val_macro_f1": 0.6152053048342034,
-      "val_accuracy": NaN
+      "val_macro_f1": 0.5933507104665043,
+      "val_accuracy": 0.5986639260020555
     }
   ],
-  "selected_C": 0.1,
   "thresholds": {
-    "confidence": 0.5304188132286072,
-    "ood_similarity": 0.5737450122833252,
-    "val_accuracy_when_confident": 0.6795118818240206
-  },
-  "test_confidence_gating": {
-    "coverage": 0.7693036475603979,
-    "accuracy_when_confident": 0.624384236453202,
-    "accuracy_when_uncertain": 0.3162217659137577
+    "per_condition": {
+      "alopecia_areata": {
+        "threshold": 0.05142857142857143,
+        "n_validation": 174,
+        "precision": 0.6311787072243346,
+        "false_positive_rate": 0.05474040632054176,
+        "recall": 0.9540229885057471,
+        "target_recall": 0.95
+      },
+      "contact_dermatitis": {
+        "threshold": 0.05327868852459016,
+        "n_validation": 243,
+        "precision": 0.2037037037037037,
+        "false_positive_rate": 0.5302407516147974,
+        "recall": 0.9506172839506173,
+        "target_recall": 0.95
+      },
+      "folliculitis": {
+        "threshold": 0.051643192488262914,
+        "n_validation": 212,
+        "precision": 0.505,
+        "false_positive_rate": 0.11418685121107267,
+        "recall": 0.9528301886792453,
+        "target_recall": 0.95
+      },
+      "head_lice": {
+        "threshold": 0.050955414012738856,
+        "n_validation": 156,
+        "precision": 0.8662790697674418,
+        "false_positive_rate": 0.012849162011173185,
+        "recall": 0.9551282051282052,
+        "target_recall": 0.95
+      },
+      "lichen_planus": {
+        "threshold": 0.05092592592592592,
+        "n_validation": 215,
+        "precision": 0.44372294372294374,
+        "false_positive_rate": 0.14846909300982092,
+        "recall": 0.9534883720930233,
+        "target_recall": 0.95
+      },
+      "male_pattern_baldness": {
+        "threshold": 0.05291005291005291,
+        "n_validation": 188,
+        "precision": 0.8325581395348837,
+        "false_positive_rate": 0.020477815699658702,
+        "recall": 0.9521276595744681,
+        "target_recall": 0.95
+      },
+      "psoriasis": {
+        "threshold": 0.05102040816326531,
+        "n_validation": 195,
+        "precision": 0.16474756421612047,
+        "false_positive_rate": 0.5385494003426613,
+        "recall": 0.9538461538461539,
+        "target_recall": 0.95
+      },
+      "seborrheic_dermatitis": {
+        "threshold": 0.05202312138728324,
+        "n_validation": 172,
+        "precision": 0.25745682888540034,
+        "false_positive_rate": 0.2666290868094701,
+        "recall": 0.9534883720930233,
+        "target_recall": 0.95
+      },
+      "telogen_effluvium": {
+        "threshold": 0.05027932960893855,
+        "n_validation": 178,
+        "precision": 0.2111801242236025,
+        "false_positive_rate": 0.3591628959276018,
+        "recall": 0.9550561797752809,
+        "target_recall": 0.95
+      },
+      "tinea_capitis": {
+        "threshold": 0.0514018691588785,
+        "n_validation": 213,
+        "precision": 0.4346895074946467,
+        "false_positive_rate": 0.15233698788228506,
+        "recall": 0.9530516431924883,
+        "target_recall": 0.95
+      }
+    },
+    "ood_similarity": 0.5737452507019043
   },
   "match_scores": {
     "weight_selection_val_macro_f1": {
-      "10.0": 0.6187571769803901,
-      "20.0": 0.6260086242902488,
-      "40.0": 0.6222963596325861
+      "10.0": 0.6129591177228146,
+      "20.0": 0.6254792914421696,
+      "40.0": 0.619855546110864
     },
-    "selected_weight": 20.0,
-    "match_level": 0.05,
-    "recall_target_val": 0.95,
     "test": {
-      "accuracy": 0.5239223117006159,
-      "balanced_accuracy": 0.5455304016235224,
-      "macro_f1": 0.5467673405686609,
-      "recall_true_condition_reported": 0.8413074372335386,
-      "condition_photos_called_healthy": 0.0004737091425864519,
-      "condition_photos_with_no_condition_reported": 0.0246328754144955,
-      "accuracy_when_a_match_is_shown": 0.5274405050995629,
-      "median_true_condition_match": 0.3885076441083636,
-      "mean_conditions_at_or_above_match_level": 3.098531501657982
+      "n": 2111,
+      "accuracy": 0.527238275698721,
+      "balanced_accuracy": 0.5484210492510042,
+      "macro_f1": 0.5492538034172173,
+      "weighted_f1": 0.5505185971991833,
+      "per_class": {
+        "alopecia_areata": {
+          "precision": 0.7586206896551724,
+          "recall": 0.49162011173184356,
+          "f1-score": 0.5966101694915255,
+          "support": 179.0
+        },
+        "contact_dermatitis": {
+          "precision": 0.7986111111111112,
+          "recall": 0.3474320241691843,
+          "f1-score": 0.4842105263157895,
+          "support": 331.0
+        },
+        "folliculitis": {
+          "precision": 0.9534883720930233,
+          "recall": 0.47126436781609193,
+          "f1-score": 0.6307692307692307,
+          "support": 174.0
+        },
+        "head_lice": {
+          "precision": 0.9127906976744186,
+          "recall": 0.49216300940438873,
+          "f1-score": 0.639511201629328,
+          "support": 319.0
+        },
+        "lichen_planus": {
+          "precision": 0.3032258064516129,
+          "recall": 0.24867724867724866,
+          "f1-score": 0.27325581395348836,
+          "support": 189.0
+        },
+        "male_pattern_baldness": {
+          "precision": 0.86,
+          "recall": 0.6898395721925134,
+          "f1-score": 0.7655786350148368,
+          "support": 187.0
+        },
+        "psoriasis": {
+          "precision": 0.24377224199288255,
+          "recall": 0.845679012345679,
+          "f1-score": 0.3784530386740331,
+          "support": 162.0
+        },
+        "seborrheic_dermatitis": {
+          "precision": 0.7365269461077845,
+          "recall": 0.643979057591623,
+          "f1-score": 0.6871508379888268,
+          "support": 191.0
+        },
+        "telogen_effluvium": {
+          "precision": 0.28125,
+          "recall": 0.45685279187817257,
+          "f1-score": 0.3481624758220503,
+          "support": 197.0
+        },
+        "tinea_capitis": {
+          "precision": 0.606694560669456,
+          "recall": 0.7967032967032966,
+          "f1-score": 0.6888361045130641,
+          "support": 182.0
+        },
+        "accuracy": 0.527238275698721,
+        "macro avg": {
+          "precision": 0.6454980425755461,
+          "recall": 0.5484210492510042,
+          "f1-score": 0.5492538034172173,
+          "support": 2111.0
+        },
+        "weighted avg": {
+          "precision": 0.6733030212690709,
+          "recall": 0.527238275698721,
+          "f1-score": 0.5505185971991833,
+          "support": 2111.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          88,
+          5,
+          0,
+          0,
+          0,
+          18,
+          0,
+          1,
+          53,
+          14
+        ],
+        [
+          0,
+          115,
+          3,
+          3,
+          2,
+          0,
+          184,
+          20,
+          0,
+          4
+        ],
+        [
+          0,
+          0,
+          82,
+          0,
+          43,
+          0,
+          5,
+          4,
+          1,
+          39
+        ],
+        [
+          0,
+          3,
+          0,
+          157,
+          21,
+          0,
+          45,
+          4,
+          89,
+          0
+        ],
+        [
+          0,
+          4,
+          0,
+          0,
+          47,
+          0,
+          90,
+          0,
+          13,
+          35
+        ],
+        [
+          7,
+          6,
+          0,
+          0,
+          0,
+          129,
+          5,
+          1,
+          39,
+          0
+        ],
+        [
+          0,
+          3,
+          0,
+          0,
+          1,
+          0,
+          137,
+          1,
+          18,
+          2
+        ],
+        [
+          0,
+          4,
+          1,
+          12,
+          1,
+          0,
+          50,
+          123,
+          0,
+          0
+        ],
+        [
+          20,
+          2,
+          0,
+          0,
+          40,
+          3,
+          37,
+          5,
+          90,
+          0
+        ],
+        [
+          1,
+          2,
+          0,
+          0,
+          0,
+          0,
+          9,
+          8,
+          17,
+          145
+        ]
+      ],
+      "labels": [
+        "alopecia_areata",
+        "contact_dermatitis",
+        "folliculitis",
+        "head_lice",
+        "lichen_planus",
+        "male_pattern_baldness",
+        "psoriasis",
+        "seborrheic_dermatitis",
+        "telogen_effluvium",
+        "tinea_capitis"
+      ]
     }
   },
-  "healthy": {
-    "unique_photos": 9,
-    "leave_one_out_called_healthy": "6/9",
-    "leave_one_out_no_condition_reported": "6/9",
-    "leave_one_out": [
-      {
-        "photo": 0,
-        "p_healthy": 0.931866466999054,
-        "highest_condition_match": 0.0028388972083727517
-      },
-      {
-        "photo": 1,
-        "p_healthy": 0.9775795340538025,
-        "highest_condition_match": 0.004961906397928957
-      },
-      {
-        "photo": 2,
-        "p_healthy": 0.061277441680431366,
-        "highest_condition_match": 0.40153450152777526
-      },
-      {
-        "photo": 3,
-        "p_healthy": 0.9737048149108887,
-        "highest_condition_match": 0.0024347393601029006
-      },
-      {
-        "photo": 4,
-        "p_healthy": 0.6824586987495422,
-        "highest_condition_match": 0.11972868735672997
-      },
-      {
-        "photo": 5,
-        "p_healthy": 0.10438498109579086,
-        "highest_condition_match": 0.5653882662677232
-      },
-      {
-        "photo": 6,
-        "p_healthy": 0.7752726078033447,
-        "highest_condition_match": 0.04265658833362438
-      },
-      {
-        "photo": 7,
-        "p_healthy": 0.9615411162376404,
-        "highest_condition_match": 0.004886169658332574
-      },
-      {
-        "photo": 8,
-        "p_healthy": 0.01247972622513771,
-        "highest_condition_match": 0.860632197150971
-      }
-    ]
-  },
-  "shortcut_probe_test_accuracy": {
-    "full_image": 0.5532922785409758,
-    "keep_centre_only": 0.47513027001421126,
-    "keep_border_only": 0.3666508763619138
-  },
-  "ood_probe": {
-    "summary": {
-      "ood_images_flagged": "11/11",
-      "test_images_wrongly_flagged_ood": 0.00994789199431549
-    },
-    "images": [
-      {
-        "image": "astronaut",
-        "nearest_train_similarity": 0.3346066474914551,
-        "flagged_ood": true,
-        "top_score": 0.9393421411514282,
-        "would_be_confident": false,
-        "highest_match_score": 0.0,
-        "p_healthy": 0.05091880261898041
-      },
-      {
-        "image": "coffee",
-        "nearest_train_similarity": 0.24576808512210846,
-        "flagged_ood": true,
-        "top_score": 0.771796464920044,
-        "would_be_confident": false,
-        "highest_match_score": 0.0,
-        "p_healthy": 0.771796464920044
-      },
-      {
-        "image": "chelsea",
-        "nearest_train_similarity": 0.3492996096611023,
-        "flagged_ood": true,
-        "top_score": 0.7610607147216797,
-        "would_be_confident": false,
-        "highest_match_score": 0.0,
-        "p_healthy": 0.04689333587884903
-      },
-      {
-        "image": "rocket",
-        "nearest_train_similarity": 0.22127018868923187,
-        "flagged_ood": true,
-        "top_score": 0.8705788850784302,
-        "would_be_confident": false,
-        "highest_match_score": 0.0,
-        "p_healthy": 0.001273440197110176
-      },
-      {
-        "image": "camera",
-        "nearest_train_similarity": 0.33195722103118896,
-        "flagged_ood": true,
-        "top_score": 0.9386343359947205,
-        "would_be_confident": false,
-        "highest_match_score": 0.0,
-        "p_healthy": 0.9386343359947205
-      },
-      {
-        "image": "coins",
-        "nearest_train_similarity": 0.2823880910873413,
-        "flagged_ood": true,
-        "top_score": 0.9196679592132568,
-        "would_be_confident": false,
-        "highest_match_score": 0.0,
-        "p_healthy": 0.03097657486796379
-      },
-      {
-        "image": "brick",
-        "nearest_train_similarity": 0.2633765935897827,
-        "flagged_ood": true,
-        "top_score": 0.7456895709037781,
-        "would_be_confident": false,
-        "highest_match_score": 0.0,
-        "p_healthy": 0.7456895709037781
-      },
-      {
-        "image": "grass",
-        "nearest_train_similarity": 0.30572253465652466,
-        "flagged_ood": true,
-        "top_score": 0.5176528692245483,
-        "would_be_confident": false,
-        "highest_match_score": 0.0,
-        "p_healthy": 0.3512493968009949
-      },
-      {
-        "image": "gravel",
-        "nearest_train_similarity": 0.315590500831604,
-        "flagged_ood": true,
-        "top_score": 0.9998103976249695,
-        "would_be_confident": false,
-        "highest_match_score": 0.0,
-        "p_healthy": 0.9998103976249695
-      },
-      {
-        "image": "hubble_deep_field",
-        "nearest_train_similarity": 0.39003002643585205,
-        "flagged_ood": true,
-        "top_score": 0.994819700717926,
-        "would_be_confident": false,
-        "highest_match_score": 0.023136326560267696,
-        "p_healthy": 0.0005107173346914351
-      },
-      {
-        "image": "random_noise",
-        "nearest_train_similarity": 0.29283010959625244,
-        "flagged_ood": true,
-        "top_score": 0.5418671369552612,
-        "would_be_confident": false,
-        "highest_match_score": 0.0,
-        "p_healthy": 0.007853887043893337
-      }
-    ]
-  }
+  "healthy": null,
+  "healthy_disabled_reason": "No person-held-out healthy validation protocol is available",
+  "model_id": "kaggle_hair_diseases__mobilenetv2_linear_C0.1__seed42__v3",
+  "split_hash": "6ef0aacddeec9b919006956cb9842309318c0bbdc813c73e1f6d5a8f1b1f91fd",
+  "note": "Application rebuild; no classical comparison or shortcut/OOD probe rerun"
 }

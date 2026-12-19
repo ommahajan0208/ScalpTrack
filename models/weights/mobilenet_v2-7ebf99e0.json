@@ -1,0 +1,7 @@
+{
+  "url": "https://download.pytorch.org/models/mobilenet_v2-7ebf99e0.pth",
+  "sha256": "7ebf99e03e254b273379b23edca7ec0da9f48273b23a332b93c1c99d49e86e8f",
+  "backbone": "mobilenet_v2",
+  "weights": "IMAGENET1K_V1",
+  "reference": "https://docs.pytorch.org/vision/0.21/models/generated/torchvision.models.mobilenet_v2.html"
+}

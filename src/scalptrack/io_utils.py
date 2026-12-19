@@ -122,7 +122,7 @@ def load_image(
                 rgb = np.asarray(transposed.convert("RGB"), dtype=np.uint8)
     except ImageLoadError:
         raise
-    except (UnidentifiedImageError, OSError, SyntaxError) as exc:
+    except (UnidentifiedImageError, OSError, SyntaxError, Image.DecompressionBombError) as exc:
         raise ImageLoadError(f"Corrupt or unreadable image {path.name}: {exc}") from exc
 
     h, w = rgb.shape[:2]
@@ -177,7 +177,7 @@ def decode_upload(
                 return np.ascontiguousarray(np.asarray(bounded.convert("RGB"), dtype=np.uint8))
     except ImageLoadError:
         raise
-    except (UnidentifiedImageError, OSError, SyntaxError) as exc:
+    except (UnidentifiedImageError, OSError, SyntaxError, Image.DecompressionBombError) as exc:
         raise ImageLoadError("Corrupt or unreadable image upload") from exc
 
 

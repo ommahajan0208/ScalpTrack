@@ -54,8 +54,7 @@ image:
 deep:
   backbone: mobilenet_v2
   weights_path: models/weights/mobilenet_v2-7ebf99e0.pth
-  # First eight SHA-256 characters used by the torchvision asset filename.
-  weights_sha256: 7ebf99e0
+  weights_sha256: 7ebf99e03e254b273379b23edca7ec0da9f48273b23a332b93c1c99d49e86e8f
   torch_threads: 2
 
 quality:
@@ -138,6 +137,14 @@ stereo:
     focal_px: 500.0
     baseline_mm: 60.0
     units: mm
+  real:
+    status: unavailable
+    data_root: data/raw/stereo_controlled
+    pair_schema_version: stereo-pair.v1
+    calibration_schema_version: stereo-calibration.v1
+    max_sync_delta_ms: 20.0
+    known_object_relative_error_tolerance: 0.10
+    notes: "No verified public scalp stereo dataset; use controlled capture after calibration validation."
 
 face:
   cascade_path: null                 # null = OpenCV's bundled cascade; or e.g. assets/haarcascade_frontalface_default.xml

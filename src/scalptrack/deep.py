@@ -40,20 +40,22 @@ class Backbone:
     """Frozen MobileNetV2 feature extractor (global-average-pooled, L2-normalised)."""
 
     def __init__(self, weights_path: str | Path, weights_sha256: str, threads: int | None = None):
+        path = Path(weights_path)
+        if len(weights_sha256) != 64 or any(c not in "0123456789abcdef" for c in weights_sha256.lower()):
+            raise WeightAssetError("Configure the full 64-character SHA-256 for the offline weights")
+        if not path.is_file():
+            raise WeightAssetError(f"MobileNetV2 weight asset is missing: {path}")
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        if digest.lower() != weights_sha256.lower():
+            raise WeightAssetError(
+                f"MobileNetV2 weight asset checksum mismatch for {path}; expected {weights_sha256}, got {digest}"
+            )
+
         import torch
         try:
             import torchvision.models as models
         except Exception as exc:
             raise RuntimeError("Torchvision is not importable; install the supported torch/torchvision pair") from exc
-
-        path = Path(weights_path)
-        if not path.is_file():
-            raise WeightAssetError(f"MobileNetV2 weight asset is missing: {path}")
-        digest = hashlib.sha256(path.read_bytes()).hexdigest()
-        if not digest.lower().startswith(weights_sha256.lower()):
-            raise WeightAssetError(
-                f"MobileNetV2 weight asset checksum mismatch for {path}; expected prefix {weights_sha256}, got {digest}"
-            )
 
         torch.set_num_threads(threads or min(os.cpu_count() or 4, 2))
         net = models.mobilenet_v2(weights=None)
@@ -108,7 +110,7 @@ def runtime_compatibility() -> dict[str, str]:
     return {"torch": torch.__version__, "torchvision": torchvision.__version__, "backbone": BACKBONE}
 
 
-def validate_bundle(bundle: dict) -> None:
+def validate_bundle(bundle: dict, config: dict | None = None) -> None:
     """Fail closed for bundles that cannot be interpreted by this runtime."""
     required = ("bundle_version", "model_id", "backbone", "classes", "match_scorer", "model", "deep_runtime",
                 "config_hash", "dataset", "split_hash", "preprocessing_version", "threshold_calibration",
@@ -116,6 +118,24 @@ def validate_bundle(bundle: dict) -> None:
     missing = [key for key in required if key not in bundle]
     if missing:
         raise ValueError(f"Incompatible deep model bundle; missing: {', '.join(missing)}")
+    if bundle['bundle_version'] != '3.0':
+        raise ValueError(f"Unsupported deep bundle version {bundle['bundle_version']!r}; retrain with scripts/train_deep.py")
+    if bundle.get('model_type') != 'frozen_mobilenetv2_linear_head':
+        raise ValueError('Unsupported deep model family')
+    if config is not None and bundle['config_hash'] != config_hash(config):
+        raise ValueError('Deep bundle configuration hash does not match the current configuration; retrain the model')
+    classes = bundle['classes']
+    scorer = bundle['match_scorer']
+    if not classes or list(bundle['model'].classes_) != list(classes) or list(scorer.classes) != list(classes):
+        raise ValueError('Deep bundle class order does not match its model and scorer')
+    thresholds = bundle.get('condition_thresholds', {})
+    if set(thresholds) != set(scorer.match_classes) or not thresholds:
+        raise ValueError('Deep bundle must have a threshold for every calibrated condition')
+    if any(not np.isfinite(v) or not 0 <= v <= 1 for v in thresholds.values()):
+        raise ValueError('Deep bundle condition thresholds must be finite scores in [0, 1]')
+    for key in ('match_level', 'ood_similarity_threshold', 'healthy_threshold'):
+        if key not in bundle or not np.isfinite(bundle[key]):
+            raise ValueError(f'Deep bundle is missing a finite {key}')
     if bundle["backbone"] != BACKBONE:
         raise ValueError(f"Incompatible deep model backbone '{bundle['backbone']}', expected '{BACKBONE}'")
     runtime = runtime_compatibility()
@@ -132,7 +152,8 @@ def validate_bundle(bundle: dict) -> None:
 
 def config_hash(config: dict) -> str:
     """Stable hash for the inference-affecting configuration."""
-    payload = json.dumps(config, sort_keys=True, separators=(",", ":"), default=str).encode()
+    portable = {k: v for k, v in config.items() if k not in ('root', 'config_path')}
+    payload = json.dumps(portable, sort_keys=True, separators=(",", ":"), default=str).encode()
     return hashlib.sha256(payload).hexdigest()
 
 
@@ -169,7 +190,13 @@ def calibrate_condition_thresholds(match_scores: np.ndarray, labels: np.ndarray,
             raise ValueError(f"Cannot calibrate {cls!r}: validation has no samples")
         threshold = float(np.quantile(values, 1.0 - target_recall, method="lower"))
         thresholds[cls] = threshold
+        positive = labels == cls
+        predicted = np.asarray(match_scores)[:, j] >= threshold
+        tp = int((predicted & positive).sum())
+        fp = int((predicted & ~positive).sum())
         report[cls] = {"threshold": threshold, "n_validation": int(len(values)),
+                       "precision": tp / max(tp + fp, 1),
+                       "false_positive_rate": fp / max(int((~positive).sum()), 1),
                        "recall": float((values >= threshold).mean()), "target_recall": target_recall}
     return thresholds, report
 

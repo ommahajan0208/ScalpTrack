@@ -12,10 +12,10 @@ feature extraction on 12,000 images). Later runs reuse cached features and take 
 
 | Requirement | Notes |
 |---|---|
-| Python 3.11–3.13 | Tested with 3.13.7. Check with `python --version` |
+| Python 3.11–3.13 | Repaired runtime verified with 3.11.9. Check with `python --version` |
 | Git | To clone the repository |
-| ~2 GB free disk | ~600 MB dataset, plus the environment and outputs |
-| Kaggle account | Only to download the dataset (free) |
+| ~4 GB free disk | Dataset/archive, CPU environment, offline weights and generated outputs |
+| Local dataset archive | Use the supplied `archive.zip`; no Kaggle account or API is used |
 
 No GPU is needed.
 
@@ -38,6 +38,10 @@ python -m venv .venv
 ```
 
 ```bash
+python -m pip install torch==2.6.0 torchvision==0.21.0 --index-url https://download.pytorch.org/whl/cpu
+```
+
+```bash
 python -m pip install -r requirements.txt
 ```
 
@@ -51,30 +55,30 @@ Check the installation (it should finish with "passed" and no failures):
 python -m pytest
 ```
 
+The default test suite is lightweight: it uses synthetic fixtures and does not
+download weights, require the dataset, or execute the full pretrained model.
+The same suite runs in CI on Windows and Linux after an editable install.
+Pytest uses its standard operating-system temporary directory; it does not reuse old repository temp folders.
+
 > Keep `opencv-python-headless` below version 5. OpenCV 5 removed the Haar face detector from the main
 > package, and `requirements.txt` already pins a compatible version.
 
-## 3. Download the dataset
+## 3. Use the local dataset
 
-1. Sign in at kaggle.com, open <https://www.kaggle.com/datasets/sundarannamalai/hair-diseases> and click
-   **Download** (about 592 MB, license CC BY-NC-SA 4.0).
-2. Extract the zip into `data\raw\kaggle_hair_diseases\`. The result must look like this:
-
-   ```
-   data\raw\kaggle_hair_diseases\Hair Diseases - Final\train\<10 class folders>\*.jpg
-   data\raw\kaggle_hair_diseases\Hair Diseases - Final\val\<10 class folders>\*.jpg
-   data\raw\kaggle_hair_diseases\Hair Diseases - Final\test\<10 class folders>\*.jpg
-   ```
-
-3. Record where the data came from:
+Your supplied `archive.zip` is already extracted and mapped under
+`data/raw/kaggle_hair_diseases/Hair Diseases - Final/`.
+For another local checkout, import an existing archive:
 
 ```bash
-python scripts/download_dataset.py --source kaggle_hair_diseases --record-only --version 1
+python scripts/download_dataset.py --archive archive.zip --version 1
 ```
 
-Alternatively, with a Kaggle API token in `%USERPROFILE%\.kaggle\kaggle.json`, run
-`pip install kaggle` and then `python scripts/download_dataset.py`. More detail is in
-[docs/dataset_setup.md](docs/dataset_setup.md).
+The historical script name is retained, but it only imports local files. It never
+calls Kaggle, reads API credentials or fetches data. Existing files are preserved.
+For an already extracted dataset, use `--record-only --version 1`.
+
+The [original dataset reference](https://www.kaggle.com/datasets/sundarannamalai/hair-diseases)
+is retained for attribution. See [local dataset setup](docs/dataset_setup.md) for details.
 
 ## 4. Run the pipeline
 
@@ -109,15 +113,31 @@ Outputs:
 
 Features are cached in `data/derived/`, so re-running is fast.
 
-### 4.2b Train the v2 model used by the app (about 15 minutes on CPU)
+### 4.2b Prepare offline weights and train the application model
 
-Optional healthy class: put healthy-scalp photos in
-`data/raw/kaggle_hair_diseases/Hair Diseases - Final/healthy_hair/` (the `healthy_dir` setting in
-`configs/default.yaml`). The audit skips this folder, and `train_deep.py` adds it as an 11th class and
-evaluates it with leave-one-out. Without the folder, the model trains on the 10 conditions only.
+The application requires a version 3 bundle. Version 2 bundles must be retrained;
+changing their metadata does not supply validation thresholds or compatible provenance.
+Healthy predictions stay disabled in the application rebuild until person-held-out
+healthy validation is available.
+
+The pretrained weights are already present locally. Verify them with:
 
 ```bash
-python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+python scripts/prepare_weights.py
+```
+
+To import weights from another local location, use
+`python scripts/prepare_weights.py --from-file path/to/weights.pth`. Missing assets
+produce a clear error; inference never fetches them automatically. The
+[official weight link](https://download.pytorch.org/models/mobilenet_v2-7ebf99e0.pth)
+is preserved; explicit setup provisioning is available with
+`python scripts/prepare_weights.py --download`. Other reference and font links are preserved.
+
+Package installation during environment setup is separate from dataset/model execution.
+For a CPU-only environment, install the supported pair before installing the package:
+
+```bash
+python -m pip install torch==2.6.0 torchvision==0.21.0 --index-url https://download.pytorch.org/whl/cpu
 ```
 
 ```bash
@@ -132,6 +152,26 @@ python scripts/train_deep.py
 `data/derived/`). `train_deep.py` builds the strict copy-grouped split, trains and selects the model on
 validation, evaluates the test set once, and saves `models/kaggle_hair_diseases/deep_bundle.joblib`
 plus `outputs/results/model_v2/metrics.json`.
+
+If the audited manifest and `*_splits_v2.csv` are already available, rebuild the
+application bundle without rerunning the classical research comparison:
+
+```bash
+python scripts/rebuild_deep_bundle.py
+```
+
+This verifies every source image against the audited content hash, checks split
+coverage and group separation, selects the head on validation, calibrates all ten
+condition thresholds, evaluates the held-out test split, and saves a version 3
+bundle plus a readable JSON sidecar. Embeddings checkpoint every 256 images.
+The previous bundle is preserved as `deep_bundle.previous.joblib` on first replacement.
+
+Verify the actual local weights and trained bundle with network access disabled
+inside the integration test:
+
+```bash
+python -m pytest --run-model-integration
+```
 
 ### 4.3 Run all notebooks (about 5–10 minutes)
 
@@ -162,7 +202,7 @@ The result panel, JSON and CSV are written to `outputs/results/pipeline/`.
 python -m streamlit run app/streamlit_app.py
 ```
 
-Open <http://localhost:8501>, then upload a scalp photo or choose a sample image. It needs the v2 model from step 4.2b.
+Open <http://localhost:8501>, then upload a scalp photo or choose a sample image. It needs the version 3 bundle from step 4.2b.
 
 ### 4.6 Summary report
 
@@ -201,3 +241,8 @@ synthetic-only or unavailable, based on the files on disk.
 | Lint and format | `ruff check src scripts tests` and `ruff format src scripts tests` |
 | Edit a notebook | Change its source in `scripts/nbbuild/nbXX.py`, run `python scripts/build_notebooks.py XX`, then `python scripts/run_notebooks.py XX` |
 | Change a parameter | Edit `configs/default.yaml`. No code changes are needed |
+
+The application labels classification, quality, segmentation, hair measurement,
+stereo/depth, and ROI detection as separate capabilities. Segmentation,
+measurements, and depth are research outputs; they are not clinical measurements
+or evidence that the classifier is medically validated.

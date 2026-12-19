@@ -4,5 +4,5 @@ independent patient identity,unavailable,no patient_id supplied by the source; g
 hair instance / count labels,unavailable,no per-hair annotations in the export
 segmentation masks,unavailable,none in export
 physical pixel scale (um/px),unavailable,no documented scale; widths stay in pixels
-calibrated stereo pairs,unavailable,no verified pair/calibration; synthetic stereo demo only
+calibrated stereo pairs,unavailable,no verified public scalp pair/calibration; controlled-capture tooling is ready but no capture has passed validation
 face-containing images (Haar positive case),to be checked in notebook 07,requires running the detector over the downloaded images

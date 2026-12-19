@@ -23,8 +23,8 @@ outputs/figures/model_v2/, data/manifests/<source>_splits_v2.csv, reports/model_
 
 from __future__ import annotations
 
-import json
 import hashlib
+import json
 import sys
 import time
 from pathlib import Path
@@ -258,13 +258,13 @@ def main() -> int:
     log(f"BEFORE (old RF, v2 split): val macro-F1 {old_val['macro_f1']:.3f} | test acc {old_test['accuracy']:.3f} macro-F1 {old_test['macro_f1']:.3f}")
 
     # ---- 3b. AFTER: embedding model, selected on validation (plus the optional healthy photos in training)
-    bb = deep.Backbone()
-    H, healthy_files = load_healthy(cfg, source, bb)
+    bb = deep.Backbone(Path(cfg['root']) / cfg['deep']['weights_path'],
+                       cfg['deep']['weights_sha256'], cfg['deep'].get('torch_threads'))
+    H, _healthy_files = load_healthy(cfg, source, bb)
     healthy_min = int(cfg["datasets"]["sources"][source].get("healthy_min_unique", HEALTHY_MIN_UNIQUE))
     if len(H) < healthy_min:
         log(f"healthy photos: {len(H)} unique; disabling healthy class until at least {healthy_min} person-level photos are available")
         H = np.zeros((0, deep.EMBED_DIM), np.float32)
-        healthy_files = []
     else:
         log(f"healthy photos: {len(H)} unique")
     Xtr = np.vstack([emb[tr], H])
@@ -408,7 +408,10 @@ def main() -> int:
         "deep_runtime": deep.runtime_compatibility(),
         "split": "v2 (copy groups verified by ORB, grouped 70/15/15)",
     }
+    deep.validate_bundle(bundle, cfg)
     joblib.dump(bundle, model_dir / "deep_bundle.joblib", compress=3)
+    sidecar = {k: v for k, v in bundle.items() if k not in ('model', 'match_scorer')}
+    (model_dir / 'deep_bundle.json').write_text(json.dumps(sidecar, indent=2, default=str), encoding='utf-8')
     report = {
         "dataset": {"source": source, "usable_images": int(len(man)), "split_v2_counts": split_counts.to_dict()},
         "leakage": {**dup_stats, f"test_with_train_neighbour_cos>={COPY_SIM_REPORT}_v1": leak_v1[0],

@@ -8,6 +8,19 @@ from scalptrack import synthetic as syn
 from scalptrack.config import load_config
 
 
+def pytest_addoption(parser):
+    parser.addoption('--run-model-integration', action='store_true', default=False,
+                     help='Run local pretrained backbone and real-bundle integration checks')
+
+
+def pytest_collection_modifyitems(config, items):
+    if not config.getoption('--run-model-integration'):
+        marker = pytest.mark.skip(reason='Enable with --run-model-integration after provisioning model assets')
+        for item in items:
+            if 'integration' in item.keywords:
+                item.add_marker(marker)
+
+
 @pytest.fixture(scope="session")
 def cfg():
     return load_config()

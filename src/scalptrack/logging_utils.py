@@ -21,6 +21,8 @@ def configure_logging(level: int = logging.INFO) -> None:
             for key in ("request_id", "model_id", "config_id", "stage", "failure_category"):
                 if hasattr(record, key):
                     payload[key] = getattr(record, key)
+            if record.exc_info:
+                payload['traceback'] = self.formatException(record.exc_info)
             return json.dumps(payload, sort_keys=True)
 
     root = logging.getLogger("scalptrack")

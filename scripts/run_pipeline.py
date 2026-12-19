@@ -2,7 +2,7 @@
 
 Usage (from the project root):
     python scripts/run_pipeline.py --image path\\to\\image.jpg
-    python scripts/run_pipeline.py --image img.jpg --roi 100 80 420 360 --model models\\kaggle_hair_diseases\\deep_bundle.joblib
+    python scripts/run_pipeline.py --image img.jpg --roi 100 80 420 360
     python scripts/run_pipeline.py --synthetic-demo        # generated close-up, clearly labelled
 
 Without --model the script uses models/<primary source>/deep_bundle.joblib if it exists,
@@ -19,6 +19,7 @@ from pathlib import Path
 import matplotlib
 
 matplotlib.use("Agg")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from scalptrack import classification as clf
 from scalptrack import synthetic as syn
@@ -36,7 +37,7 @@ def main(argv=None) -> int:
         "--synthetic-demo", action="store_true", help="analyze a generated, labelled synthetic close-up"
     )
     ap.add_argument("--roi", type=int, nargs=4, metavar=("X0", "Y0", "X1", "Y1"))
-    ap.add_argument("--model", type=Path, help="model bundle (.joblib)")
+    ap.add_argument("--model", type=Path, help="explicit classical research model bundle (.joblib); omit for the app's deep model")
     ap.add_argument("--pixel-scale-um", type=float, help="documented um/px scale (requires --scale-source)")
     ap.add_argument("--scale-source", help="provenance of the pixel scale")
     ap.add_argument("--out", type=Path, help="output folder (default outputs/results/pipeline)")
@@ -49,7 +50,7 @@ def main(argv=None) -> int:
     if use_deep:
         from app import engine
 
-        deep_resources = engine.load_resources()
+        deep_resources = engine.load_resources(args.config)
         if deep_resources.model_error:
             print(f"[pipeline] {deep_resources.model_error}", file=sys.stderr)
             return 1
@@ -78,10 +79,25 @@ def main(argv=None) -> int:
         source, provenance, image_id = args.image, "real", None
 
     if use_deep:
-        from scalptrack.deep import load_rgb
-
-        rgb = source if args.synthetic_demo else load_rgb(args.image)
-        analysis = deep_resources and __import__("app.engine", fromlist=["analyze"]).analyze(rgb, deep_resources)
+        rgb = source if args.synthetic_demo else engine.decode_upload(args.image.read_bytes())
+        pixel_scale = args.pixel_scale_um
+        if args.roi or pixel_scale is not None:
+            from scalptrack.io_utils import load_image
+            original = load_image(args.image)
+            sx, sy = rgb.shape[1] / original.width_px, rgb.shape[0] / original.height_px
+            if pixel_scale is not None:
+                import math
+                if not math.isclose(sx, sy, rel_tol=0.005):
+                    raise ValueError('Normalized image is anisotropic; a single physical pixel scale is insufficient')
+                pixel_scale /= (sx + sy) / 2
+        if args.roi:
+            roi = tuple(round(v * (sx if i % 2 == 0 else sy)) for i, v in enumerate(args.roi))
+        else:
+            roi = None
+        analysis = engine.analyze(rgb, deep_resources, roi=roi, provenance=provenance,
+                                  image_id=image_id or args.image.stem,
+                                  pixel_scale_um_per_px=pixel_scale,
+                                  scale_source=args.scale_source)
         r = analysis["result"]
     else:
         r = analyze_image(source, tuple(args.roi) if args.roi else None, bundle, cfg,

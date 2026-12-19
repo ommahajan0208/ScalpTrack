@@ -7,7 +7,7 @@ name = "scalptrack"
 version = "1.0.0"
 description = "Explainable scalp-condition classification and experimental hair measurement (FCV mini-project)"
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.11,<3.14"
 dependencies = [
     "numpy>=2.0",
     "opencv-python-headless>=4.10,<5",   # OpenCV 5 moved CascadeClassifier out of the main package
@@ -33,8 +33,8 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-q --basetemp=.pytest-local"
-cache_dir = ".pytest-cache-local"
+addopts = "-q"
+markers = ["integration: optional real-model checks (enable with --run-model-integration)"]
 
 [tool.ruff]
 line-length = 110

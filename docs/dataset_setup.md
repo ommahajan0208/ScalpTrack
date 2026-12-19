@@ -1,8 +1,8 @@
 # Dataset setup
 
 ScalpTrack uses **only the public sources linked in the specification** (Section 4). No dataset is
-committed to this repository, because the images are licensed; every source needs your own
-account. The code runs without data and tells you exactly what is missing.
+committed to this repository, because the images are licensed; provide each source as a local archive or extracted directory. No automatic dataset
+fetching occurs. The code tells you exactly what is missing.
 
 ## What is known without downloading
 
@@ -23,38 +23,29 @@ near-duplicates (including flips and rotations) **before** it trusts the publish
 
 ## Option A (recommended): Kaggle "Hair Diseases", the primary source
 
-1. Sign in at <https://www.kaggle.com> and open
-   <https://www.kaggle.com/datasets/sundarannamalai/hair-diseases>. Read and accept the terms.
-2. Either:
-   * **Browser:** click *Download*, then extract the zip into
-     `data\raw\kaggle_hair_diseases\` so that `data\raw\kaggle_hair_diseases\Hair Diseases - Final\train\...` exists.
-     Then record the provenance:
-     ```bash
-     python scripts/download_dataset.py --source kaggle_hair_diseases --record-only --version 1
-     ```
-   * **API:** Account → Settings → API → *Create New Token*. Save `kaggle.json` to
-     `%USERPROFILE%\.kaggle\kaggle.json`, never inside this repository. Then:
-     ```bash
-     python -m pip install kaggle
-     ```
-     ```bash
-     python scripts/download_dataset.py --source kaggle_hair_diseases
-     ```
-3. Audit it, which writes the manifest, splits and report:
-   ```bash
-   python scripts/audit_dataset.py
-   ```
-4. Re-run the notebooks (see the README). Notebooks 00–08 switch automatically to the real data.
+Dataset fetching is disabled. Import the existing local archive instead:
+
+```bash
+python scripts/download_dataset.py --archive archive.zip --source kaggle_hair_diseases --version 1
+```
+
+The supplied archive is already extracted and mapped. The historical script name
+is retained, but it never invokes Kaggle or reads credentials. Missing local data
+fails clearly without a network fallback. For already extracted data, use
+`--record-only --version 1`, then run `python scripts/audit_dataset.py`.
+
+Source reference (retained for attribution only):
+<https://www.kaggle.com/datasets/sundarannamalai/hair-diseases>.
 
 Expected layout. Any wrapper folder name works, because the split folder is found anywhere in the path:
 
 ```
 data/raw/kaggle_hair_diseases/
-├── SOURCE_INFO.json              (written by download_dataset.py: url, version, license, date)
-└── Hair Diseases - Final/
-    ├── train/<Class Name>/*.jpg
-    ├── val/<Class Name>/*.jpg     ("val", "valid" and "validation" are all recognised)
-    └── test/<Class Name>/*.jpg
+â”œâ”€â”€ SOURCE_INFO.json              (written by download_dataset.py: url, version, license, date)
+â””â”€â”€ Hair Diseases - Final/
+    â”œâ”€â”€ train/<Class Name>/*.jpg
+    â”œâ”€â”€ val/<Class Name>/*.jpg     ("val", "valid" and "validation" are all recognised)
+    â””â”€â”€ test/<Class Name>/*.jpg
 ```
 
 A flat `data/raw/kaggle_hair_diseases/<Class Name>/*.jpg` layout without a publisher split also works.
@@ -68,7 +59,7 @@ preserved. ScalpTrack classifies **ground-truth box crops**, which is *annotated
 not whole-photo diagnosis.
 
 1. Open <https://universe.roboflow.com/maheshwariss-workspace-nn7d1/hair-and-scalp-w3ih8> and sign in.
-2. Pick a version, then *Download Dataset* → format **YOLOv8** → *Download zip to computer*.
+2. Pick a version, then *Download Dataset* â†’ format **YOLOv8** â†’ *Download zip to computer*.
 3. Extract it into `data\raw\maheshwariss_hair_and_scalp\` so that `data.yaml` sits directly in that folder.
 4. Record the provenance and audit:
    ```bash

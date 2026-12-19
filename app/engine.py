@@ -16,10 +16,10 @@ Every photo goes through these checks, in order:
 
 from __future__ import annotations
 
-import io
 import json
 import logging
 import sys
+import time
 import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -28,7 +28,6 @@ import cv2
 import joblib
 import numpy as np
 import pandas as pd
-from PIL import Image, ImageOps, UnidentifiedImageError
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT / "src") not in sys.path:
@@ -36,10 +35,11 @@ if str(ROOT / "src") not in sys.path:
 
 from scalptrack import deep  # noqa: E402
 from scalptrack.config import load_config, project_path  # noqa: E402
-from scalptrack.pipeline import analyze_image  # noqa: E402
-from scalptrack.segmentation import overlay_mask  # noqa: E402
+from scalptrack.io_utils import ImageLoadError  # noqa: E402
 from scalptrack.io_utils import decode_upload as _decode_upload  # noqa: E402
 from scalptrack.logging_utils import configure_logging  # noqa: E402
+from scalptrack.pipeline import analyze_image  # noqa: E402
+from scalptrack.segmentation import overlay_mask  # noqa: E402
 
 MAX_SIDE_PX = 1024  # uploads are downscaled to roughly the training resolution (720 x 472)
 MIN_SIDE_PX = 128
@@ -66,9 +66,9 @@ class Resources:
     condition_thresholds: dict[str, float] = field(default_factory=dict)
 
 
-def load_resources() -> Resources:
+def load_resources(config_path: str | Path | None = None) -> Resources:
     """Load the configuration, the v2 model bundle, its thresholds and the frozen backbone."""
-    cfg = load_config()
+    cfg = load_config(config_path)
     source = cfg["datasets"]["primary"]
     path = project_path(cfg, "models", source, "deep_bundle.joblib")
     if not path.is_file():
@@ -76,7 +76,7 @@ def load_resources() -> Resources:
             f"No trained model at {path}. Run: python scripts/embed_dataset.py, then python scripts/train_deep.py"))
     try:
         bundle = joblib.load(path)
-        deep.validate_bundle(bundle)
+        deep.validate_bundle(bundle, cfg)
     except Exception as exc:
         return Resources(cfg, None, None, None, None, model_error=f"The deep model bundle is incompatible: {exc}")
     if "match_scorer" not in bundle:
@@ -118,22 +118,11 @@ def sample_images(res: Resources) -> dict[str, Path]:
 
 def decode_upload(data: bytes) -> np.ndarray:
     """Decode an uploaded file to an EXIF-corrected RGB array, downscaled to ``MAX_SIDE_PX``."""
-    if not data:
-        raise UploadError("The file is empty.")
-    if len(data) > 15 * 1024 * 1024:
-        raise UploadError("The uploaded file exceeds the 15 MB limit.")
     try:
-        with Image.open(io.BytesIO(data)) as im:
-            if im.width * im.height > MAX_DECODED_PIXELS:
-                raise UploadError("The image has too many decoded pixels.")
-            im.load()
-            im = ImageOps.exif_transpose(im).convert("RGB")
-    except (UnidentifiedImageError, OSError) as exc:
-        raise UploadError("This file could not be read as an image. Please upload a JPG or PNG photo.") from exc
-    if min(im.size) < MIN_SIDE_PX:
-        raise UploadError(f"The image is too small ({im.size[0]}×{im.size[1]} px). Please use a photo at least {MIN_SIDE_PX} px on each side.")
-    im.thumbnail((MAX_SIDE_PX, MAX_SIDE_PX), Image.Resampling.LANCZOS)
-    arr = np.ascontiguousarray(np.asarray(im, dtype=np.uint8))
+        arr = _decode_upload(data, min_side_px=MIN_SIDE_PX, max_side_px=MAX_SIDE_PX,
+                             max_decoded_pixels=MAX_DECODED_PIXELS)
+    except ImageLoadError as exc:
+        raise UploadError(str(exc)) from exc
     if float(arr.std()) < 4.0:
         raise UploadError("The image is almost uniform (blank or solid colour). Please upload a photo of your scalp.")
     return arr
@@ -148,15 +137,20 @@ def classify(rgb: np.ndarray, res: Resources) -> dict:
     scores = dict(sorted(zip(scorer.match_classes, map(float, scorer(emb)[0])), key=lambda kv: -kv[1]))
     top_label, top = next(iter(scores.items()))
     p_healthy = float(scorer.healthy_probability(emb)[0])
-    condition_threshold = res.condition_thresholds.get(top_label, res.threshold)
+    condition_threshold = res.condition_thresholds[top_label]
+    matching = [label for label, score in scores.items() if score >= res.condition_thresholds[label]]
     if similarity < res.ood_threshold:
         verdict = "ood"
     elif res.healthy_threshold is not None and p_healthy >= res.healthy_threshold:
         verdict = "healthy"
-    elif top < condition_threshold:
+    elif not matching:
         verdict = "no_match"
     else:
         verdict = "match"
+    if verdict == 'match' and top_label not in matching:
+        top_label = matching[0]
+        top = scores[top_label]
+        condition_threshold = res.condition_thresholds[top_label]
     confidence = "strong match" if top >= max(condition_threshold, 0.75) else (
         "possible match" if top >= condition_threshold else "weak match"
     )
@@ -166,18 +160,28 @@ def classify(rgb: np.ndarray, res: Resources) -> dict:
             "model_id": b["model_id"]}
 
 
-def analyze(rgb: np.ndarray, res: Resources) -> dict:
+def analyze(rgb: np.ndarray, res: Resources, *, roi=None, provenance='real', image_id='upload',
+            pixel_scale_um_per_px=None, scale_source=None) -> dict:
     """Run the classifier and the existing measurement pipeline on one image."""
     request_id = uuid.uuid4().hex
+    stage = 'pipeline'
     try:
-        result = analyze_image(rgb, None, None, res.cfg, provenance="real", image_id="upload",
-                               request_id=request_id)
+        result = analyze_image(rgb, roi, None, res.cfg, provenance=provenance, image_id=image_id,
+                               request_id=request_id, pixel_scale_um_per_px=pixel_scale_um_per_px,
+                               scale_source=scale_source)
+        if result.get('status') == 'failed':
+            raise ValueError(result.get('error', 'Pipeline failed'))
+        stage = 'deep_classification'
+        started = time.perf_counter()
+        cls = classify(rgb, res)
+        result['timings_s']['deep_embedding_classification'] = time.perf_counter() - started
+        result['timings_s']['total'] += result['timings_s']['deep_embedding_classification']
+        result['run']['model_id'] = cls['model_id']
     except Exception as exc:
-        LOGGER.exception("analysis_failed request_id=%s stage=pipeline", request_id)
+        LOGGER.exception('analysis_failed', extra={'request_id': request_id, 'stage': stage,
+                         'model_id': (res.bundle or {}).get('model_id'),
+                         'config_id': deep.config_hash(res.cfg), 'failure_category': type(exc).__name__})
         raise UploadError(f"Analysis failed (reference {request_id[:12]}).") from exc
-    if result.get("status") == "failed":
-        raise UploadError(result.get("error", "Analysis failed."))
-    cls = classify(rgb, res)
     result["classification"] = {**result["classification"], **cls, "task_mode": "image_classification",
                                 "reason": "v2 model: frozen MobileNetV2 embeddings + linear head, per-condition match scores"}
     return {"result": result, "verdict": cls["verdict"], "top_score": cls["top_score"], "p_healthy": cls["p_healthy"],

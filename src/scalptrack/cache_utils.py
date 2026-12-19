@@ -6,7 +6,6 @@ import hashlib
 import json
 from pathlib import Path
 
-
 CACHE_VERSION = "1"
 
 
@@ -40,4 +39,7 @@ def is_compatible(cache_path: Path, expected: dict) -> bool:
 
 
 def write_metadata(cache_path: Path, metadata: dict) -> None:
-    metadata_path(cache_path).write_text(json.dumps(metadata, indent=2, sort_keys=True), encoding="utf-8")
+    target = metadata_path(cache_path)
+    temporary = target.with_suffix('.pending.json')
+    temporary.write_text(json.dumps(metadata, indent=2, sort_keys=True), encoding='utf-8')
+    temporary.replace(target)

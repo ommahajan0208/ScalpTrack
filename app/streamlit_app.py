@@ -67,8 +67,8 @@ html_block("""
 if RES.model_error:
     html_block(
         f'<div class="st-note alert"><b>The analysis model is not available.</b> {html.escape(RES.model_error)}'
-        "<br/>Train it first: <code>python scripts/audit_dataset.py</code> then "
-        "<code>python scripts/train_classifier.py</code>.</div>"
+        "<br/>Prepare local weights with <code>python scripts/prepare_weights.py</code>. "
+        "With audited data and a saved v2 split, run <code>python scripts/rebuild_deep_bundle.py</code>.</div>"
     )
     st.stop()
 
@@ -262,7 +262,7 @@ width_txt = "—" if sw["median_px"] is None else f"{sw['median_px']:.1f} px"
 html_block(f"""
 <div class="st-stats">
   <div class="st-stat"><div class="st-label">{'Matched pattern' if verdict == 'match' else 'Result' if verdict == 'healthy' else 'Closest pattern'}</div><div class="v" style="font-size:1.1rem">{'Healthy-looking' if verdict == 'healthy' else html.escape(info.get('name', '—').split(' (')[0])}</div><div class="d">{f"healthy score {pct(analysis['p_healthy'])}" if verdict == 'healthy' else html.escape(info.get('category', ''))}</div></div>
-  <div class="st-stat"><div class="st-label">Highest match</div><div class="v">{pct(top)}</div><div class="d">reported from {pct(RES.threshold)}</div></div>
+  <div class="st-stat"><div class="st-label">Pattern match</div><div class="v">{pct(top)}</div><div class="d">reported from {pct(condition_threshold)}</div></div>
   <div class="st-stat"><div class="st-label">Image quality</div><div class="v">{'Good' if quality['measurement_eligible'] and not quality['flags'] else 'Check'}</div><div class="d">sharpness {quality['laplacian_var']:.0f} (Laplacian var.)</div></div>
   <div class="st-stat"><div class="st-label">Hair crossings</div><div class="v">{hc['value'] if hc['value'] is not None else '—'}</div><div class="d">along the counting line · {html.escape(hc['status'])}</div></div>
 </div>""")
