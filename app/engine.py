@@ -63,6 +63,7 @@ class Resources:
     model_error: str | None = None
     backbone: deep.Backbone | None = None
     healthy_threshold: float | None = None  # None when the model was trained without a healthy class
+    condition_thresholds: dict[str, float] = field(default_factory=dict)
 
 
 def load_resources() -> Resources:
@@ -97,6 +98,7 @@ def load_resources() -> Resources:
         test_metrics=report.get("after_embedding_head_v2_split"),
         report=report,
         backbone=backbone,
+        condition_thresholds={k: float(v) for k, v in bundle.get("condition_thresholds", {}).items()},
     )
 
 
@@ -146,16 +148,22 @@ def classify(rgb: np.ndarray, res: Resources) -> dict:
     scores = dict(sorted(zip(scorer.match_classes, map(float, scorer(emb)[0])), key=lambda kv: -kv[1]))
     top_label, top = next(iter(scores.items()))
     p_healthy = float(scorer.healthy_probability(emb)[0])
+    condition_threshold = res.condition_thresholds.get(top_label, res.threshold)
     if similarity < res.ood_threshold:
         verdict = "ood"
     elif res.healthy_threshold is not None and p_healthy >= res.healthy_threshold:
         verdict = "healthy"
-    elif top < res.threshold:
+    elif top < condition_threshold:
         verdict = "no_match"
     else:
         verdict = "match"
+    confidence = "strong match" if top >= max(condition_threshold, 0.75) else (
+        "possible match" if top >= condition_threshold else "weak match"
+    )
     return {"status": "ok", "predicted_label": top_label, "class_scores": scores, "top_score": top,
-            "p_healthy": p_healthy, "similarity": similarity, "verdict": verdict, "model_id": b["model_id"]}
+            "p_healthy": p_healthy, "similarity": similarity, "verdict": verdict,
+            "confidence_label": confidence, "condition_threshold": condition_threshold,
+            "model_id": b["model_id"]}
 
 
 def analyze(rgb: np.ndarray, res: Resources) -> dict:

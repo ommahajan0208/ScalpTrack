@@ -164,6 +164,8 @@ info = CONDITIONS.get(top_key, {}) if analysis["verdict"] not in ("ood", "health
 verdict = analysis["verdict"]
 top = analysis["top_score"]
 quality = r["quality"]
+condition_threshold = cls.get("condition_threshold", RES.condition_thresholds.get(top_key, RES.threshold))
+confidence_label = cls.get("confidence_label", "weak match")
 
 st.markdown("<div style='height:18px'></div>", unsafe_allow_html=True)
 st.markdown("## 2 · Your results")
@@ -184,7 +186,8 @@ elif verdict == "match":
     title = f"Pattern resembling {html.escape(info.get('name', top_key))}"
     body = (
         f"{html.escape(info.get('summary', ''))} Its match score for this condition is "
-        f"<b>{pct(top)}</b>, above the {pct(RES.threshold)} needed to report a condition."
+        f"<b>{pct(top)}</b>, above the {pct(condition_threshold)} needed to report a condition "
+        f"({html.escape(confidence_label)})."
     )
 elif verdict == "healthy":
     tag = '<span class="st-tag tag-teal">Healthy-looking scalp</span>'
@@ -198,7 +201,7 @@ elif verdict == "no_match":
     tag = '<span class="st-tag tag-teal">No condition matched</span>'
     title = "This photo does not match any of the ten conditions"
     body = (
-        f"Every condition scored below {pct(RES.threshold)} (highest: {html.escape(info.get('name', top_key).split(' (')[0])} "
+        f"Every condition scored below its class-specific threshold (highest: {html.escape(info.get('name', top_key).split(' (')[0])} "
         f"at {pct(top)}). The photo is less typical of each condition than almost all of that condition's "
         "validation photos. This is what a healthy-looking scalp should give, but the model cannot confirm health."
     )

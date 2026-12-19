@@ -24,6 +24,7 @@ outputs/figures/model_v2/, data/manifests/<source>_splits_v2.csv, reports/model_
 from __future__ import annotations
 
 import json
+import hashlib
 import sys
 import time
 from pathlib import Path
@@ -59,6 +60,7 @@ MATCH_RECALL_TARGET = 0.95  # the match level is the highest that still reports 
 MATCH_LEVELS = (0.01, 0.02, 0.03, 0.05, 0.075, 0.10, 0.15, 0.20)
 HEALTHY = "healthy"
 HEALTHY_THRESHOLD = 0.5  # head probability of "healthy" from which the app reports a healthy-looking scalp
+HEALTHY_MIN_UNIQUE = 50
 MATCH_WEIGHTS = (10.0, 20.0, 40.0)  # similarity weight in the match score, chosen on validation macro-F1
 
 
@@ -258,7 +260,13 @@ def main() -> int:
     # ---- 3b. AFTER: embedding model, selected on validation (plus the optional healthy photos in training)
     bb = deep.Backbone()
     H, healthy_files = load_healthy(cfg, source, bb)
-    log(f"healthy photos: {len(H)} unique" + ("" if len(H) else " (no healthy_dir folder; training without a healthy class)"))
+    healthy_min = int(cfg["datasets"]["sources"][source].get("healthy_min_unique", HEALTHY_MIN_UNIQUE))
+    if len(H) < healthy_min:
+        log(f"healthy photos: {len(H)} unique; disabling healthy class until at least {healthy_min} person-level photos are available")
+        H = np.zeros((0, deep.EMBED_DIM), np.float32)
+        healthy_files = []
+    else:
+        log(f"healthy photos: {len(H)} unique")
     Xtr = np.vstack([emb[tr], H])
     ytr = np.concatenate([y[tr], [HEALTHY] * len(H)])
     head, best_C, selection = fit_linear_head(Xtr, ytr, emb[va], y[va], classes, seed)
@@ -285,7 +293,11 @@ def main() -> int:
     best_w = max(match_sel, key=match_sel.get)
     scorer = scorers[best_w]
     match_level = choose_match_level(scorer(emb[va]), np.array([scorer.match_classes.index(c) for c in y[va]]))
-    log(f"match-score weight selection (val macro-F1): {match_sel} -> {best_w}; match level {match_level} (val recall >= {MATCH_RECALL_TARGET:.0%})")
+    match_val = scorer(emb[va])
+    condition_thresholds, condition_calibration = deep.calibrate_condition_thresholds(
+        match_val, y[va], scorer.match_classes, MATCH_RECALL_TARGET
+    )
+    log(f"match-score weight selection (val macro-F1): {match_sel} -> {best_w}; per-condition thresholds {condition_thresholds}")
 
     healthy_eval = None
     if len(H):
@@ -313,16 +325,17 @@ def main() -> int:
     m_te = scorer(emb[te])
     true_idx = np.array([scorer.match_classes.index(c) for c in y[te]])
     called_healthy = scorer.healthy_probability(emb[te]) >= HEALTHY_THRESHOLD
-    shown = (m_te.max(1) >= match_level) & ~called_healthy
+    threshold_vec = np.array([condition_thresholds[c] for c in scorer.match_classes])
+    shown = (m_te >= threshold_vec[None, :]).any(1) & ~called_healthy
     match_pred = np.array(scorer.match_classes)[m_te.argmax(1)]
     match_test = {
         **{k: v for k, v in metrics(y[te], match_pred, classes).items() if k in ("accuracy", "balanced_accuracy", "macro_f1")},
-        "recall_true_condition_reported": float(((m_te[np.arange(len(true_idx)), true_idx] >= match_level) & ~called_healthy).mean()),
+        "recall_true_condition_reported": float(((m_te[np.arange(len(true_idx)), true_idx] >= threshold_vec[true_idx]) & ~called_healthy).mean()),
         "condition_photos_called_healthy": float(called_healthy.mean()),
         "condition_photos_with_no_condition_reported": float((~shown).mean()),
         "accuracy_when_a_match_is_shown": float((match_pred[shown] == y[te][shown]).mean()),
         "median_true_condition_match": float(np.median(m_te[np.arange(len(true_idx)), true_idx])),
-        "mean_conditions_at_or_above_match_level": float((m_te >= match_level).sum(1).mean()),
+        "mean_conditions_at_or_above_match_level": float((m_te >= threshold_vec[None, :]).sum(1).mean()),
     }
     log(f"match scores on test: {match_test}")
 
@@ -378,11 +391,18 @@ def main() -> int:
     # ---- save bundle (head + thresholds + train embeddings for OOD) and metrics
     model_dir = project_path(cfg, "models", source)
     model_dir.mkdir(parents=True, exist_ok=True)
+    split_payload = pd.DataFrame({"image_id": man["image_id"], "split": v2, "label": y}).sort_values("image_id").to_json(orient="records")
+    metadata = deep.make_bundle_metadata(
+        cfg, source, cfg["datasets"]["sources"][source].get("version"),
+        hashlib.sha256(split_payload.encode()).hexdigest(),
+        {"method": "validation_quantile", "target_recall": MATCH_RECALL_TARGET, "per_condition": condition_calibration},
+    )
     bundle = {
-        "bundle_version": "2.0", "model_type": "frozen_mobilenetv2_linear_head", "backbone": deep.BACKBONE,
+        **metadata,
+        "bundle_version": "3.0", "model_type": "frozen_mobilenetv2_linear_head", "backbone": deep.BACKBONE,
         "model": head, "classes": list(head.classes_), "best_C": best_C, "data_provenance": "real", "trained_on": source,
         "confidence_threshold": conf_thr, "ood_similarity_threshold": ood_thr,
-        "match_scorer": scorer, "match_level": match_level,
+        "match_scorer": scorer, "match_level": match_level, "condition_thresholds": condition_thresholds,
         "healthy_label": HEALTHY if len(H) else None, "healthy_threshold": HEALTHY_THRESHOLD, "seed": seed, "versions": package_versions(),
         "model_id": f"{source}__mobilenetv2_linear_C{best_C:g}__seed{seed}",
         "deep_runtime": deep.runtime_compatibility(),
@@ -399,7 +419,8 @@ def main() -> int:
         "after_per_class": new_test["per_class"], "after_confusion_matrix": new_test["confusion_matrix"], "classes": classes,
         "memorisation_1nn_test_accuracy": knn_test["accuracy"],
         "validation_selection": selection.to_dict("records"), "selected_C": best_C,
-        "thresholds": {"confidence": conf_thr, "ood_similarity": ood_thr, "val_accuracy_when_confident": conf_val_acc},
+        "thresholds": {"confidence": conf_thr, "ood_similarity": ood_thr, "val_accuracy_when_confident": conf_val_acc,
+                       "per_condition": condition_calibration},
         "test_confidence_gating": conf_test,
         "match_scores": {"weight_selection_val_macro_f1": match_sel, "selected_weight": best_w, "match_level": match_level,
                          "recall_target_val": MATCH_RECALL_TARGET, "test": match_test},

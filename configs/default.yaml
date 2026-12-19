@@ -30,6 +30,7 @@ datasets:
       split_aliases: {train: train, val: validation, valid: validation, validation: validation, test: test}
       healthy_dir: Hair Diseases - Final/healthy_hair   # optional, user-added healthy-scalp photos (not part of the Kaggle
                                                        # download); used by scripts/train_deep.py, skipped by the audit
+      healthy_min_unique: 50
     maheshwariss_hair_and_scalp:
       dir: data/raw/maheshwariss_hair_and_scalp
       url: https://universe.roboflow.com/maheshwariss-workspace-nn7d1/hair-and-scalp-w3ih8

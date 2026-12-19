@@ -14,13 +14,17 @@ The same embeddings support:
 from __future__ import annotations
 
 import hashlib
+import json
 import os
+import platform
+import time
 from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageOps
 
 BACKBONE = "mobilenet_v2"
+PREPROCESSING_VERSION = "mobilenet_v2_center_crop_v1"
 EMBED_DIM = 1280
 INPUT_SIZE = 224
 RESIZE_SIZE = 256
@@ -106,7 +110,9 @@ def runtime_compatibility() -> dict[str, str]:
 
 def validate_bundle(bundle: dict) -> None:
     """Fail closed for bundles that cannot be interpreted by this runtime."""
-    required = ("bundle_version", "model_id", "backbone", "classes", "match_scorer", "model", "deep_runtime")
+    required = ("bundle_version", "model_id", "backbone", "classes", "match_scorer", "model", "deep_runtime",
+                "config_hash", "dataset", "split_hash", "preprocessing_version", "threshold_calibration",
+                "training_timestamp", "expected_input_format")
     missing = [key for key in required if key not in bundle]
     if missing:
         raise ValueError(f"Incompatible deep model bundle; missing: {', '.join(missing)}")
@@ -117,6 +123,55 @@ def validate_bundle(bundle: dict) -> None:
     for key in ("torch", "torchvision", "backbone"):
         if saved.get(key) != runtime[key]:
             raise ValueError(f"Incompatible deep runtime {key}: bundle has {saved.get(key)!r}, runtime has {runtime[key]!r}")
+    if bundle["preprocessing_version"] != PREPROCESSING_VERSION:
+        raise ValueError(f"Unsupported preprocessing version {bundle['preprocessing_version']!r}")
+    expected = {"color_order": "RGB", "dtype": "uint8", "shape": ["H", "W", 3]}
+    if bundle["expected_input_format"] != expected:
+        raise ValueError("Deep bundle input format does not match the runtime contract")
+
+
+def config_hash(config: dict) -> str:
+    """Stable hash for the inference-affecting configuration."""
+    payload = json.dumps(config, sort_keys=True, separators=(",", ":"), default=str).encode()
+    return hashlib.sha256(payload).hexdigest()
+
+
+def make_bundle_metadata(config: dict, dataset_source: str, dataset_version: str | None,
+                         split_hash: str, thresholds: dict) -> dict:
+    """Create auditable metadata shared by training and inference bundles."""
+    import torch
+    import torchvision
+    return {
+        "bundle_version": "3.0",
+        "backbone": BACKBONE,
+        "config_hash": config_hash(config),
+        "dataset": {"source": dataset_source, "version": dataset_version},
+        "split_hash": split_hash,
+        "preprocessing_version": PREPROCESSING_VERSION,
+        "threshold_calibration": thresholds,
+        "training_timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "expected_input_format": {"color_order": "RGB", "dtype": "uint8", "shape": ["H", "W", 3]},
+        "deep_runtime": {"torch": torch.__version__, "torchvision": torchvision.__version__, "backbone": BACKBONE},
+        "platform": {"python": platform.python_version()},
+    }
+
+
+def calibrate_condition_thresholds(match_scores: np.ndarray, labels: np.ndarray, classes: list[str],
+                                   target_recall: float = 0.90) -> tuple[dict[str, float], dict]:
+    """Calibrate independent lower score thresholds using validation data only."""
+    if not 0 < target_recall <= 1:
+        raise ValueError("target_recall must be in (0, 1]")
+    labels = np.asarray(labels)
+    thresholds, report = {}, {}
+    for j, cls in enumerate(classes):
+        values = np.asarray(match_scores)[labels == cls, j]
+        if len(values) == 0:
+            raise ValueError(f"Cannot calibrate {cls!r}: validation has no samples")
+        threshold = float(np.quantile(values, 1.0 - target_recall, method="lower"))
+        thresholds[cls] = threshold
+        report[cls] = {"threshold": threshold, "n_validation": int(len(values)),
+                       "recall": float((values >= threshold).mean()), "target_recall": target_recall}
+    return thresholds, report
 
 
 def load_rgb(path: Path) -> np.ndarray:

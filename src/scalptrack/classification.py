@@ -13,6 +13,7 @@ a medical diagnosis and not calibrated probabilities of clinical correctness.
 from __future__ import annotations
 
 import json
+import hashlib
 import platform
 import time
 from collections.abc import Callable
@@ -42,6 +43,7 @@ from .io_utils import crop_roi, load_image
 from .schema import Status
 
 BUNDLE_VERSION = "1.0"
+PREPROCESSING_VERSION = "handcrafted_features_v1"
 
 
 class ModelMissingError(FileNotFoundError):
@@ -308,6 +310,20 @@ def make_bundle(
 ) -> dict:
     """Everything needed to reproduce inference: model, class order, feature schema, config, versions."""
     model_id = f"{trained_on}__{selection['best_name']}__seed{cfg['seed']}"
+    config_snapshot = {k: cfg[k] for k in ("texture", "edges", "pyramids", "classification")}
+    config_hash = hashlib.sha256(json.dumps(config_snapshot, sort_keys=True, default=str).encode()).hexdigest()
+    metadata = {
+        "bundle_contract_version": "1.0",
+        "config_hash": config_hash,
+        "dataset": {"source": trained_on, "version": None},
+        "split_hash": hashlib.sha256(
+            json.dumps({"trained_on": trained_on, "seed": cfg["seed"]}, sort_keys=True).encode()
+        ).hexdigest(),
+        "preprocessing_version": PREPROCESSING_VERSION,
+        "threshold_calibration": {"method": "validation_quantile" if uncertainty_threshold is not None else "none"},
+        "training_timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "expected_input_format": {"color_order": "RGB", "dtype": "uint8", "shape": ["H", "W", 3]},
+    }
     return {
         "bundle_version": BUNDLE_VERSION,
         "model_id": model_id,
@@ -326,10 +342,11 @@ def make_bundle(
             "interpolation": "INTER_AREA",
             "color_order": "RGB",
         },
-        "config_snapshot": {k: cfg[k] for k in ("texture", "edges", "pyramids", "classification")},
+        "config_snapshot": config_snapshot,
         "uncertainty_threshold": uncertainty_threshold,
         "versions": package_versions(),
         "created_unix": time.time(),
+        **metadata,
         **(extra or {}),
     }
 
@@ -351,9 +368,18 @@ def load_bundle(path: Path | str | None) -> dict:
             "`python scripts/train_classifier.py` after downloading the dataset."
         )
     bundle = joblib.load(path)
-    for key in ("model", "classes", "feature_names"):
+    for key in ("model", "classes", "feature_names", "bundle_contract_version", "config_hash", "dataset",
+                "split_hash", "preprocessing_version", "threshold_calibration", "training_timestamp",
+                "expected_input_format"):
         if key not in bundle:
             raise ValueError(f"Model bundle {path} is missing '{key}'")
+    if bundle["preprocessing_version"] != PREPROCESSING_VERSION:
+        raise ValueError(f"Unsupported model preprocessing version: {bundle['preprocessing_version']!r}")
+    if bundle["expected_input_format"] != {"color_order": "RGB", "dtype": "uint8", "shape": ["H", "W", 3]}:
+        raise ValueError("Model bundle input format does not match the runtime contract")
+    expected_hash = hashlib.sha256(json.dumps(bundle["config_snapshot"], sort_keys=True, default=str).encode()).hexdigest()
+    if bundle["config_hash"] != expected_hash:
+        raise ValueError("Model bundle configuration hash is invalid")
     return bundle
 
 
