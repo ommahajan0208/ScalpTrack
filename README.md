@@ -12,6 +12,42 @@ Every number is labelled with what it means and how far it can be trusted.
 
 **Quick start:** see [HOW_TO_RUN.md](HOW_TO_RUN.md). **Web app:** see [Run the web app](#run-the-web-app-windows).
 
+## Latest internal evaluation (December 23, 2026)
+
+The corpus-wide audit grouped 12,000 images into 235 photo groups. Sixty-eight groups crossed historical split boundaries. Excluding two groups with conflicting labels left 186 development groups and 47 holdout groups (2,436 holdout images).
+
+| Group-weighted macro-F1 | Development, three-seed mean | Regrouped holdout |
+|---|---:|---:|
+| Center-crop baseline | 0.4878 | 0.4355 |
+| Experimental two-view and kernel blend | 0.5226 | **0.5008** |
+
+The paired holdout gain was **6.5 macro-F1 points** (class-stratified 95% bootstrap interval **+1.6 to +12.4**). Each condition had two to six holdout groups. These figures measure top-label predictions. The app continues to use its shipped v3 bundle and reporting thresholds. The standalone experimental predictor loads the [fitted blend](models/regrouped/combined.npz). Its top-label outputs matched all 2,436 archived holdout predictions when scored on the frozen embeddings. [Experiment results](reports/corpus_regroup/results.md)
+
+Reliability release tooling supports explicit legacy v3 and v4 bundles, frozen
+confirmation gates, atomic active-model selection and rollback. The current v3
+artifact remains active: qualified review, a completed candidate and independent
+confirmation are still missing. Current
+scores are research reference percentiles, not disease probabilities. Singleton
+reporting uses historical thresholds for full images; healthy reporting and
+unsupported ROI reporting are disabled. Copy groups are not verified patients.
+Selective accuracy must always be read with coverage from the same evaluation.
+See [release results and remaining data needs](reports/reliability_plan_results.md)
+and [release commands](docs/development_workflows.md#phase-6-validation-and-release).
+
+The [2026-12-21 experimental study](reports/reliability_experimental_20261221.md)
+audited 242 public SCIN source cases and completed a separate three-seed geometry
+comparison. The source holdout exposed 17/101 non-scalp condition reports under
+the active legacy policy. Conservative development thresholds enabled no classes
+and gave zero coverage; the SCIN policy did not establish useful external reporting coverage.
+SCIN head/neck differentials are proxy labels, not confirmed scalp diagnoses.
+
+The [augmentation benchmark](reports/augmentation_benchmark_20261221.md) evaluates
+3,000 transformed inputs from 250 originals with frozen model/thresholds. It
+reports separate historical-representative label agreement, decision coverage,
+SCIN non-scalp false reports and grouped uncertainty. Augmented copies do not add
+independent cases, and these exposed-data stress tests do not establish new
+release confirmation.
+
 ---
 
 ## Contents
@@ -62,7 +98,7 @@ pipeline from raw images to an explained result:
 3. **An honest classifier.** A frozen, ImageNet-pretrained MobileNetV2 turns each photo into features, and a
    linear head chosen on the **validation** set predicts the condition. The test set is scored **once**.
    The old hand-crafted-feature random forest is kept as the "before" baseline. In the app, an
-   out-of-distribution gate and a confidence gate say "not recognised" or "not sure" instead of guessing.
+   input-domain and out-of-distribution checks plus singleton abstention can withhold a condition report.
 4. **Measurements with validity gates.** Hair counts are named precisely ("reference-line crossings",
    not "hairs"). Shaft width is given in pixels; micrometres are reported only with a documented scale.
    Every algorithm is verified against synthetic images with known truth.
@@ -80,7 +116,7 @@ pipeline from raw images to an explained result:
 | Accuracy claims | Headline number | Majority baseline, a locked test set, and a memorisation check that flags residual leakage |
 | Measurements | Reports µm / hairs per cm² from plain photos | Pixel units with a validity status; physical units only with a documented scale |
 | 3-D | Implied from single photos | A real-data gate; stereo is shown on a calibrated synthetic scene with ground truth |
-| Honest evaluation | Reports leaked accuracy | Measured that 45% of test images had a training near-copy, then built a strict split. Accuracy went from an inflated 0.95 to an honest 0.55 |
+| Honest evaluation | Reports leaked accuracy | Measured that 45% of test images had a training near-copy, then reduced leakage in the v2 split. The December 23 audit found additional missed links and rebuilt the split |
 | Reproducibility | Ad-hoc notebook cells | Tested package (150+ tests), one YAML config, fixed seeds, saved model bundles, notebooks re-executable in one command |
 
 ## 4. Results on the real dataset
@@ -111,23 +147,23 @@ augmentations that the first audit did not catch). A 1-nearest-neighbour lookup 
 
 1. **Stricter leakage control.** Embedding-similar pairs (cosine ≥ 0.85) are verified as the same photo
    with ORB geometry, which handles rotation, zoom, flips and colour changes. That confirmed 104,679 more
-   copy pairs. The 12,000 images reduce to only **920 independent photo groups**, so the dataset is far
+   copy pairs. The 12,000 images reduce to only **920 groups in the historical audit**, so the dataset is far
    smaller than it looks.
 2. **A new grouped split ("v2", about 70/15/15).** Only 0.3% of test images now have a training
    near-copy (it was 45%).
 3. **A new model.** An ImageNet-pretrained **MobileNetV2** is kept frozen, with a logistic-regression
-   head chosen on validation. Freezing the network avoids memorising the ~920 originals.
-4. **Calibrated safety gates.** A confidence threshold and an out-of-distribution threshold are both
-   calibrated on validation only.
+   head chosen on validation. Freezing the network avoids memorising the historical training photos.
+4. **Historical reporting gates.** Validation-derived thresholds remain research
+   comparators; independent confirmation of the singleton policy is pending.
 
-**Before vs after, on the same strict v2 split** (test set used once, never for selection):
+**Historical v2 comparison.** The later corpus audit found clusters that crossed the old split boundaries.
 
 | Model | Test accuracy | Macro-F1 | Balanced accuracy |
 |---|---|---|---|
 | Majority-class baseline | ≈0.10 | — | 0.10 |
 | Before: random forest on 43 hand-crafted features | 0.469 | 0.441 | 0.469 |
 | **After: frozen MobileNetV2 + linear head** | **0.554** | **0.544** | **0.573** |
-| After, only predictions the app shows as confident (76% of test images) | **0.637** | — | — |
+| Historical prior-policy selective accuracy (76% coverage; not the current policy) | **0.637** | — | — |
 
 Per-class test results (after):
 
@@ -152,30 +188,26 @@ more signal, but the model still draws a fair amount from context: framing, ligh
 coffee, an astronaut, plus random noise) were flagged as "not recognised". Only 1.0% of genuine test
 photos were wrongly flagged.
 
-**Per-condition match scores.** Softmax scores always add up to 100%, so a photo unlike every
-condition, such as a healthy scalp, would still put most of its score on one class (often male pattern
-baldness). The app therefore shows an independent match score for each condition (`deep.MatchScorer`):
-the head's log-probability plus the similarity to that condition's training photos, ranked against that
-condition's validation photos and scaled down by the healthy probability. A condition is reported from a
-**match level of 5%**, the highest level that still reports the true condition for at least 95% of
-validation photos (high recall by design).
+**Current reporting scores.** `deep.MatchScorer` combines head log-probability
+with training-photo similarity, then ranks each class against its saved reference
+photos. These empirical percentiles do not sum to one and are not disease
+probabilities, certified conformal values or validated confidence. The active
+bundle retains its historical per-class thresholds; a high within-class acceptance
+recall does not establish precision or correct top-label accuracy.
 
-**Healthy class.** The Kaggle data has no healthy scalps, so 9 unique healthy-scalp photos were added to
-`healthy_hair/` (10 files, one byte-identical copy dropped). They are trained as an 11th class. Nine photos
-are too few for a held-out split, so they are evaluated by **leave-one-out** (each photo scored by a model
-trained without it). A scalp is reported as healthy when the healthy probability reaches 50%.
+Reporting first checks input eligibility/domain support and OOD similarity, then
+class thresholds. Exactly one enabled class passing produces a match. Zero,
+multiple, unsupported-domain and OOD results abstain with no public condition
+label or condition-specific recommendation. All ten legacy conditions remain
+eligible full-image research rules; ROI reporting is unavailable pending qualified
+crop development data. Historical match-score argmax accuracy is 0.527238, separate
+from head argmax and from the current policy's coverage/selective accuracy.
 
-| Check | Result |
-|---|---|
-| Healthy photos called healthy (leave-one-out) | **6 / 9** (the other 3 still show a condition) |
-| Highest condition score on those 6 | at most 12% |
-| Test condition photos: true condition reported (recall) | **84%** (validation 95%) |
-| Test condition photos wrongly called healthy | 0.05% (1 of 2,111) |
-| Top match correct on test | 52% (head argmax: 55%) |
-| Non-scalp probe images flagged as "not recognised" | 11 / 11 |
-
-Nine photos is a very small sample, so the 6/9 has a wide uncertainty: the 95% Wilson interval for healthy recall is about 35–88%. More
-healthy photos (ideally 100+ from different people) would make this class reliable.
+**Healthy reporting is disabled.** The current model has no supported healthy
+class. An abstention cannot establish that a scalp is healthy. Earlier small
+healthy-photo experiments do not validate a healthy classifier or negative
+rejection. Independent healthy, unsupported-condition and realistic non-scalp
+confirmation remains missing. More images alone cannot certify reliability.
 
 Figures: `outputs/figures/model_v2/` (before/after confusion matrices, correct and incorrect test
 examples). Full metrics: `outputs/results/model_v2/metrics.json`.
@@ -190,7 +222,7 @@ examples). Full metrics: `outputs/results/model_v2/metrics.json`.
 | GLCM texture | Matches scikit-image exactly |
 | Pyramid reconstruction | Exact (error at machine precision) |
 
-All current numbers, generated from files on disk, are in
+The earlier notebook execution snapshot is in
 [reports/capability_status.md](reports/capability_status.md).
 
 ## 5. Architecture
@@ -245,32 +277,25 @@ inputs, and ends with limitations and a conclusion.
 ## Run the web app (Windows)
 
 ScalpTrack includes a Streamlit web app (`app/`). You upload a scalp photo, or pick a sample from the
-held-out test set, and the app runs the saved model and the full pipeline. It shows:
+historical v2 test split, and the app runs the saved model and the full pipeline. It shows:
 
-* a matched condition, "healthy-looking scalp", "no condition matched", or "photo not recognised";
+* a singleton match, no match, ambiguity, OOD rejection, or unavailable classification;
 * a plain-language explanation and an independent match score for every condition;
 * the hair measurements (in pixels) with an overlay image;
 * a general care plan (daily and weekly routine, nutrition), what to expect, and when to see a dermatologist.
 
-The match level and the out-of-distribution threshold are calibrated on the validation split. The
-healthy class comes from only 9 photos, so "healthy-looking" is a rough indication, never a check-up.
+The active legacy thresholds are historical validation-derived research rules.
+Healthy reporting is disabled, and an abstention does not imply health. Condition-specific
+information appears only for a singleton match. Native ROI controls apply one crop
+to classification and measurements; unsupported ROI reporting remains unavailable.
 
-The app needs the v2 model. Run the dataset setup, `python scripts/audit_dataset.py`,
-`python scripts/embed_dataset.py` and `python scripts/train_deep.py` (see [HOW_TO_RUN.md](HOW_TO_RUN.md)). Then, from the project root:
+After [one-time setup](HOW_TO_RUN.md#one-time-setup), run from the project root in PowerShell.
 
-```bash
-.venv\Scripts\activate
+```powershell
+.\.venv\Scripts\python.exe -m streamlit run app/streamlit_app.py
 ```
 
-```bash
-python -m pip install -r requirements.txt
-```
-
-```bash
-python -m streamlit run app/streamlit_app.py
-```
-
-The app opens at <http://localhost:8501>. Stop it with `Ctrl+C` in the terminal.
+The app opens at <http://localhost:8501>. Stop it with `Ctrl+C` in the terminal. See the [scalp photo capture guide](HOW_TO_RUN.md#how-to-take-scalp-photos).
 
 ## 7. Technologies
 
@@ -316,19 +341,17 @@ then `pipeline.analyze_image`, which is written as eight numbered steps.
 
 ## 9. Limitations
 
-* **The dataset is the bottleneck.** 12,000 images come from only about 920 independent photos (about 92
-  per condition). That is too few for reliable 10-class diagnosis. The honest accuracy is about 55%
-  overall, and 64% when the model is confident.
+* The latest audit found 235 photo groups across 12,000 images. The regrouped holdout contains only 47 groups and patient identities are unknown.
+
 * **No real-world validation.** There is no labelled set of outside photos (other cameras, skin tones,
   clinics), so performance on Google or phone photos is unmeasured and is probably lower than the test
   numbers.
-* **Some classes are weak.** Telogen effluvium (F1 0.26), lichen planus and psoriasis are often confused
-  with each other.
+* On the regrouped holdout, candidate F1 was 0.027 for contact dermatitis (two groups), 0.266 for lichen planus (three), and 0.481 for telogen effluvium (six).
 * **Partly context-driven.** The border-only probe still scores 0.37, so lighting and framing influence
   predictions.
 * **Labels are the publisher's folders**, without clinical adjudication.
-* **The healthy class is tiny.** It is learned from 9 user-added photos (6/9 recognised in leave-one-out),
-  so a "healthy-looking" result is a rough indication and a missed healthy scalp may still show a condition.
+* **Healthy reporting is disabled.** Independent healthy and realistic negative
+  confirmation is missing; rejecting a condition report cannot confirm health.
 * **What would actually fix this:** several thousand *independent* scalp photos per condition (not
   augmentations), with dermatologist-confirmed labels, patient IDs for grouping, a healthy-scalp class, and
   an external test set from a different source. Public candidates must still be checked for these

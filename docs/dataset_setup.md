@@ -1,8 +1,6 @@
 # Dataset setup
 
-ScalpTrack uses **only the public sources linked in the specification** (Section 4). No dataset is
-committed to this repository, because the images are licensed; provide each source as a local archive or extracted directory. No automatic dataset
-fetching occurs. The code tells you exactly what is missing.
+The standard setup imports licensed datasets from local archives or extracted directories. The Kaggle dataset is used for the shipped model. SCIN was acquired separately for an exploratory external evaluation. The Streamlit app accepts uploads with the shipped model and weights. [SCIN study](../reports/reliability_experimental_20261221.md)
 
 ## What is known without downloading
 
@@ -18,8 +16,7 @@ recorded on 2026-10-25 in `data/manifests/kaggle_hair_diseases_remote_inventory.
 | Classes (10) | Alopecia Areata, Contact Dermatitis, Folliculitis, Head Lice, Lichen Planus, Male Pattern Baldness, Psoriasis, Seborrheic Dermatitis, Telogen Effluvium, Tinea Capitis |
 | Per class | 960 train / 120 val / 120 test, exactly |
 
-The perfectly equal counts suggest curation or augmentation. Notebook 00 therefore checks for exact and
-near-duplicates (including flips and rotations) **before** it trusts the publisher split.
+The publisher split contains near-duplicate leakage. The December 23 audit found 235 photo groups across 12,000 images and used separate regrouped assignments for the experimental model. [Corpus audit](../reports/corpus_regroup/results.md)
 
 ## Option A (recommended): Kaggle "Hair Diseases", the primary source
 
@@ -29,7 +26,7 @@ Dataset fetching is disabled. Import the existing local archive instead:
 python scripts/download_dataset.py --archive archive.zip --source kaggle_hair_diseases --version 1
 ```
 
-The supplied archive is already extracted and mapped. The historical script name
+The maintainer's local copy is already extracted and mapped. A fresh checkout requires its own archive or extracted data for training and the sample picker. The historical script name
 is retained, but it never invokes Kaggle or reads credentials. Missing local data
 fails clearly without a network fallback. For already extracted data, use
 `--record-only --version 1`, then run `python scripts/audit_dataset.py`.
@@ -51,9 +48,9 @@ data/raw/kaggle_hair_diseases/
 A flat `data/raw/kaggle_hair_diseases/<Class Name>/*.jpg` layout without a publisher split also works.
 The audit then creates a grouped 70/15/15 split.
 
-## Option B: Roboflow "Maheshwariss HAIR AND SCALP" (fallback, region classification)
+## Option B: Roboflow "Maheshwariss HAIR AND SCALP" (region-classification research)
 
-Use this source if the Kaggle export is unusable. It is an **object-detection** export with four labels:
+Use this source for a separate annotated-region experiment. It is an **object-detection** export with four labels:
 `Contact Dermatitis`, `Hair-and-Scalp-Diseases-MPB-`, `Lichen-Planus` and `Psoriasis`. The raw names are
 preserved. ScalpTrack classifies **ground-truth box crops**, which is *annotated-region classification*,
 not whole-photo diagnosis.
@@ -68,8 +65,7 @@ not whole-photo diagnosis.
    ```bash
    python scripts/audit_dataset.py --source maheshwariss_hair_and_scalp
    ```
-5. To make it the classifier source, set `datasets.primary: maheshwariss_hair_and_scalp` in
-   `configs/default.yaml`.
+Keep the shipped app configured for Kaggle unless you have provisioned a compatible application bundle for the alternate source.
 
 All crops from one original image share that image's split, so crops never leak across splits.
 
@@ -82,7 +78,7 @@ failure-case figures. They are too few for a classifier. Same steps as Option B,
 ## Not used
 
 * The Aditi "hair-problem" Roboflow listing could not be verified. It stays unselected (spec 4.2).
-* No other dataset is added. Linked sources are never merged just to increase the image count.
+* The SCIN exploratory study kept its external cases separate from Kaggle training.
 
 ## Privacy and licensing
 
