@@ -60,6 +60,12 @@ tmp-stereo-test/
 *.download
 *.log
 
+# External ingestion can contain subject/case identifiers and private annotations.
+data/manifests/external*/
+outputs/results/reliability/**/external*/
+data/manifests/reliability_release/
+models/**/reliability/evaluation_registry/
+
 # Local dataset archives (including archive.zip)
 *.zip
 *.7z
@@ -77,3 +83,4 @@ tmp-stereo-test/
 Desktop.ini
 
 # Active offline model weights/bundles and project reports remain trackable.
+!models/regrouped/combined.npz
