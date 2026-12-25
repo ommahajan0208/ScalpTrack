@@ -25,6 +25,7 @@ from scalptrack import classification as clf
 from scalptrack import synthetic as syn
 from scalptrack.config import load_config, project_path
 from scalptrack.exports import export_result
+from scalptrack.io_utils import load_image, map_roi
 from scalptrack.pipeline import analyze_image, capability_badges
 from scalptrack.viz import result_panel, synthetic_banner
 
@@ -81,23 +82,23 @@ def main(argv=None) -> int:
     if use_deep:
         rgb = source if args.synthetic_demo else engine.decode_upload(args.image.read_bytes())
         pixel_scale = args.pixel_scale_um
-        if args.roi or pixel_scale is not None:
-            from scalptrack.io_utils import load_image
-            original = load_image(args.image)
-            sx, sy = rgb.shape[1] / original.width_px, rgb.shape[0] / original.height_px
-            if pixel_scale is not None:
-                import math
-                if not math.isclose(sx, sy, rel_tol=0.005):
-                    raise ValueError('Normalized image is anisotropic; a single physical pixel scale is insufficient')
-                pixel_scale /= (sx + sy) / 2
-        if args.roi:
-            roi = tuple(round(v * (sx if i % 2 == 0 else sy)) for i, v in enumerate(args.roi))
-        else:
-            roi = None
+        original_shape = source.shape if args.synthetic_demo else load_image(args.image).shape
+        try:
+            transform = map_roi(original_shape, rgb.shape, tuple(args.roi) if args.roi else None)
+        except ValueError as exc:
+            print(f"[pipeline] Invalid ROI: {exc}", file=sys.stderr)
+            return 1
+        sx, sy = transform['scale_x'], transform['scale_y']
+        if pixel_scale is not None:
+            import math
+            if not math.isclose(sx, sy, rel_tol=0.005):
+                raise ValueError('Normalized image is anisotropic; a single physical pixel scale is insufficient')
+            pixel_scale /= (sx + sy) / 2
+        roi = tuple(transform['normalized_roi_xyxy'])
         analysis = engine.analyze(rgb, deep_resources, roi=roi, provenance=provenance,
                                   image_id=image_id or args.image.stem,
                                   pixel_scale_um_per_px=pixel_scale,
-                                  scale_source=args.scale_source)
+                                  scale_source=args.scale_source, coordinate_transform=transform)
         r = analysis["result"]
     else:
         r = analyze_image(source, tuple(args.roi) if args.roi else None, bundle, cfg,

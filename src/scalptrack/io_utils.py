@@ -229,6 +229,27 @@ def crop_roi(image: np.ndarray, roi: tuple[int, int, int, int] | None) -> np.nda
     return image[y0:y1, x0:x1].copy()
 
 
+def map_roi(original_shape, normalized_shape, roi=None) -> dict:
+    """Validate EXIF-corrected native coordinates, then enclose them after resizing.
+
+    Integer arithmetic implements floor minima / ceil maxima without float drift.
+    Invalid original coordinates are never repaired by clipping.
+    """
+    x0, y0, x1, y1 = validate_roi(original_shape, roi)
+    oh, ow = original_shape[:2]
+    nh, nw = normalized_shape[:2]
+    mapped = (x0 * nw // ow, y0 * nh // oh,
+              (x1 * nw + ow - 1) // ow, (y1 * nh + oh - 1) // oh)
+    effective = validate_roi(normalized_shape, mapped)
+    return {
+        "original_shape": list(original_shape),
+        "original_roi_xyxy": [x0, y0, x1, y1],
+        "normalized_shape": list(normalized_shape),
+        "normalized_roi_xyxy": list(effective),
+        "scale_x": nw / ow, "scale_y": nh / oh,
+    }
+
+
 def resize_with_record(
     image: np.ndarray, size_wh: tuple[int, int], interpolation: int = cv2.INTER_AREA
 ) -> tuple[np.ndarray, dict]:

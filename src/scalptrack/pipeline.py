@@ -18,11 +18,11 @@ from .classification import package_versions, predict_condition
 from .exports import config_id
 from .features import extract_features
 from .io_utils import ImageLoadError, ROIError, array_sha256, crop_roi, load_image, validate_roi
+from .logging_utils import request_id as new_request_id
 from .preprocessing import to_gray
 from .quality import assess_quality
 from .schema import Status, empty_result
 from .stereo import compute_stereo
-from .logging_utils import request_id as new_request_id
 
 
 @contextmanager
@@ -129,13 +129,24 @@ def analyze_image(
 
     # 4. Candidate masks, coverage and edges.
     with _timed(timings, "segmentation_edges"):
-        seg = segmentation.segment_candidates(roi_rgb, config)
+        tiny_roi = min(roi_rgb.shape[:2]) < 3
+        if tiny_roi:
+            # Adaptive thresholding needs at least 3 pixels per side. Exclude
+            # every pixel rather than inventing candidates or enlarging the ROI.
+            blank = np.zeros(gray.shape, dtype=bool)
+            seg = {name: blank.copy() for name in ('hair_raw', 'hair', 'flake', 'scalp')}
+            seg['unknown'] = ~blank
+            seg['params'] = {'hair': {}, 'flake': {}}
+        else:
+            seg = segmentation.segment_candidates(roi_rgb, config)
         result["segmentation"] = {
             "method": seg["params"]["hair"],
             "flake": seg["params"]["flake"],
             "status": str(Status.SYNTHETIC_DEMO if provenance == "synthetic" else Status.EXPLORATORY),
             "reason": "Heuristic threshold candidates; no ground-truth masks",
         }
+        if tiny_roi:
+            result['segmentation'].update(status=str(Status.UNAVAILABLE), reason='ROI too small for candidate masks')
         result["coverage"] = segmentation.coverage_descriptors(
             seg["hair"], seg["scalp"], seg["flake"], valid=~seg["unknown"]
         )
@@ -229,7 +240,6 @@ def capability_badges(result: dict) -> list[dict]:
     quality = result.get("quality", {})
     segmentation = result.get("segmentation", {})
     hair_count = result.get("hair_count", {})
-    width = result.get("shaft_width", {})
     stereo = result.get("stereo", {})
     faces = result.get("faces", {})
     out = [

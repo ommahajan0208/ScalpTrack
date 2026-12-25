@@ -51,10 +51,14 @@ def empty_result(image_id: str | None = None) -> dict[str, Any]:
         "classification": {
             "task_mode": None,
             "predicted_label": None,
+            "reported_label": None,  # only shared-policy verdict=match exposes a condition
+            "verdict": None,
+            "accepted_labels": [],
             "class_scores": {},
             "model_id": None,
             "status": str(Status.NOT_REQUESTED),
             "reason": "Branch not run",
+            "input": None,  # effective pixels and coordinate transform, before network preprocessing
         },
         "hair_count": measurement(None, "candidates", Status.NOT_REQUESTED, None, "Branch not run"),
         "shaft_width": {

@@ -188,8 +188,17 @@ def result_panel(result: dict, badges: list[dict], title: str | None = None):
 
     ax = fig.add_subplot(gs[0, 1])
     cls = result["classification"]
+    if cls.get('input'):
+        inp = cls['input']
+        fig.text(0.01, 0.005,
+                 f"Input: {inp['scope']} {inp['effective_roi_xyxy']} | ROI research mode: {cls.get('research_mode')} | "
+                 f"verdict: {cls.get('verdict')}\n"
+                 f"{inp['network_preprocessing']} | policy: {cls.get('policy_id')}\n"
+                 f"Model artifact: {cls.get('model_artifact_sha256')}", fontsize=6)
     if cls.get("class_scores"):
-        class_score_bar(ax, cls["class_scores"], f"Prediction: {cls['predicted_label']} [{cls['status']}]")
+        label = cls.get('predicted_label') if cls.get('verdict') == 'match' else None
+        title = f"Reported: {label}" if label else f"No condition reported: {cls.get('verdict', cls['status'])}"
+        class_score_bar(ax, cls["class_scores"], title + '\nResearch scores; not disease probabilities')
     else:
         ax.text(
             0.5,

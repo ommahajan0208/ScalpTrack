@@ -4,18 +4,15 @@ Nothing here invents results. The condition prediction comes from the saved v2 m
 (frozen MobileNetV2 embeddings + linear head, ``scripts/train_deep.py``); hair
 measurements come from ``scalptrack.pipeline.analyze_image``.
 
-Every photo goes through these checks, in order:
-1. Out-of-distribution: the photo must resemble the training images (cosine similarity of its
-   embedding to the nearest training image, threshold calibrated on validation).
-2. Healthy: if the model's probability for the "healthy" class reaches ``healthy_threshold``, the
-   scalp is reported as healthy-looking.
-3. Match level: each condition gets its own match score (``deep.MatchScorer``; scores do not add up
-   to 100%). A condition is reported if its match reaches the match level, chosen on validation
-   to keep recall high (the true condition is reported for >= 95% of validation photos).
+Reporting checks input eligibility, OOD similarity, class thresholds and ambiguity.
+Only a singleton accepted class has a public label. Existing v3 score production
+remains an explicitly marked research comparator pending independent validation.
 """
 
 from __future__ import annotations
 
+import hashlib
+import io
 import json
 import logging
 import sys
@@ -35,9 +32,11 @@ if str(ROOT / "src") not in sys.path:
 
 from scalptrack import deep  # noqa: E402
 from scalptrack.config import load_config, project_path  # noqa: E402
-from scalptrack.io_utils import ImageLoadError  # noqa: E402
+from scalptrack.decision_policy import POLICY_VERSION, decide, legacy_policy  # noqa: E402
+from scalptrack.io_utils import ImageLoadError, array_sha256, file_sha256, map_roi  # noqa: E402
 from scalptrack.io_utils import decode_upload as _decode_upload  # noqa: E402
 from scalptrack.logging_utils import configure_logging  # noqa: E402
+from scalptrack.model_release import digest, resolve_active  # noqa: E402
 from scalptrack.pipeline import analyze_image  # noqa: E402
 from scalptrack.segmentation import overlay_mask  # noqa: E402
 
@@ -64,18 +63,43 @@ class Resources:
     backbone: deep.Backbone | None = None
     healthy_threshold: float | None = None  # None when the model was trained without a healthy class
     condition_thresholds: dict[str, float] = field(default_factory=dict)
+    model_artifact_sha256: str = ""
+    preprocessing_version: str = deep.PREPROCESSING_VERSION
+    policy_id: str = POLICY_VERSION
 
 
-def load_resources(config_path: str | Path | None = None) -> Resources:
+def resource_identity(config_path: str | Path | None = None) -> tuple[str, str | None, str | None]:
+    """Content identity for resource caching, checked on every app rerun."""
+    cfg = load_config(config_path)
+    try:
+        model = resolve_active(cfg)
+    except (OSError, ValueError, KeyError):
+        model = Path(cfg['root']) / '__invalid_active_pointer__'
+    weights = Path(cfg["root"]) / cfg["deep"]["weights_path"]
+
+    def digest_or_missing(path):
+        try:
+            return file_sha256(path)
+        except OSError:
+            return None  # load_resources supplies the actionable error
+
+    return deep.config_hash(cfg), digest_or_missing(model), digest_or_missing(weights)
+
+
+def load_resources(config_path: str | Path | None = None, *, model_path=None) -> Resources:
     """Load the configuration, the v2 model bundle, its thresholds and the frozen backbone."""
     cfg = load_config(config_path)
-    source = cfg["datasets"]["primary"]
-    path = project_path(cfg, "models", source, "deep_bundle.joblib")
+    try:
+        path = Path(model_path) if model_path is not None else resolve_active(cfg)
+    except (OSError, ValueError, KeyError) as exc:
+        return Resources(cfg, None, None, None, None, model_error=f'Invalid active-model selection: {exc}')
     if not path.is_file():
         return Resources(cfg, None, None, None, None, model_error=(
             f"No trained model at {path}. Run: python scripts/embed_dataset.py, then python scripts/train_deep.py"))
     try:
-        bundle = joblib.load(path)
+        model_bytes = path.read_bytes()
+        model_digest = hashlib.sha256(model_bytes).hexdigest()
+        bundle = joblib.load(io.BytesIO(model_bytes))
         deep.validate_bundle(bundle, cfg)
     except Exception as exc:
         return Resources(cfg, None, None, None, None, model_error=f"The deep model bundle is incompatible: {exc}")
@@ -86,19 +110,24 @@ def load_resources(config_path: str | Path | None = None) -> Resources:
     report = json.loads(report_path.read_text(encoding="utf-8")) if report_path.is_file() else {}
     try:
         weights = Path(cfg["root"]) / cfg["deep"]["weights_path"]
-        backbone = deep.Backbone(weights, cfg["deep"]["weights_sha256"], cfg["deep"].get("torch_threads"))
+        backbone = deep.Backbone(weights, cfg["deep"]["weights_sha256"], cfg["deep"].get("torch_threads"),
+                                 preprocessing_version=bundle['preprocessing_version'])
     except Exception as exc:
         return Resources(cfg, None, None, None, None, model_error=f"Deep runtime is unavailable: {exc}")
     return Resources(
         cfg=cfg,
         bundle=bundle,
-        threshold=float(bundle["match_level"]),
+        threshold=float(bundle.get("match_level", 0)),
         healthy_threshold=float(bundle["healthy_threshold"]) if bundle.get("healthy_label") else None,
-        ood_threshold=float(bundle["ood_similarity_threshold"]),
-        test_metrics=report.get("after_embedding_head_v2_split"),
-        report=report,
+        ood_threshold=float(bundle.get("ood_similarity_threshold", 0)),
+        test_metrics=report.get("after_embedding_head_v2_split") if bundle['bundle_version'] == '3.0' else None,
+        report=report if bundle['bundle_version'] == '3.0' else {},
         backbone=backbone,
         condition_thresholds={k: float(v) for k, v in bundle.get("condition_thresholds", {}).items()},
+        model_artifact_sha256=model_digest,
+        preprocessing_version=bundle["preprocessing_version"],
+        policy_id=(f"{POLICY_VERSION}:{digest(bundle['reporting_policy'])}"
+                   if bundle['bundle_version'] == '4.0' else f"{POLICY_VERSION}:{deep.config_hash(cfg)}"),
     )
 
 
@@ -128,40 +157,47 @@ def decode_upload(data: bytes) -> np.ndarray:
     return arr
 
 
-def classify(rgb: np.ndarray, res: Resources) -> dict:
-    """Embedding -> OOD gate -> healthy check -> independent per-condition match scores -> match level."""
+def classify(rgb: np.ndarray, res: Resources, *, domain='full_image') -> dict:
+    """Produce scores independently, then apply the shared abstention policy."""
     b = res.bundle
     scorer: deep.MatchScorer = b["match_scorer"]
     emb = res.backbone.embed([rgb])
     similarity = float(scorer.nearest_similarity(emb)[0])
-    scores = dict(sorted(zip(scorer.match_classes, map(float, scorer(emb)[0])), key=lambda kv: -kv[1]))
-    top_label, top = next(iter(scores.items()))
-    p_healthy = float(scorer.healthy_probability(emb)[0])
-    condition_threshold = res.condition_thresholds[top_label]
-    matching = [label for label, score in scores.items() if score >= res.condition_thresholds[label]]
-    if similarity < res.ood_threshold:
-        verdict = "ood"
-    elif res.healthy_threshold is not None and p_healthy >= res.healthy_threshold:
-        verdict = "healthy"
-    elif not matching:
-        verdict = "no_match"
+    is_v4 = b.get('bundle_version') == '4.0'
+    if is_v4 and b['score_type'] == 'calibrated_head':
+        from scalptrack.reliability_training import feature_matrix
+        values = b['model'].predict_proba(feature_matrix(emb, np.array(['inference'])))[0]
+        labels = b['classes']
     else:
-        verdict = "match"
-    if verdict == 'match' and top_label not in matching:
-        top_label = matching[0]
-        top = scores[top_label]
-        condition_threshold = res.condition_thresholds[top_label]
-    confidence = "strong match" if top >= max(condition_threshold, 0.75) else (
-        "possible match" if top >= condition_threshold else "weak match"
-    )
-    return {"status": "ok", "predicted_label": top_label, "class_scores": scores, "top_score": top,
-            "p_healthy": p_healthy, "similarity": similarity, "verdict": verdict,
-            "confidence_label": confidence, "condition_threshold": condition_threshold,
-            "model_id": b["model_id"]}
+        values, labels = scorer(emb)[0], scorer.match_classes
+    scores = dict(sorted(zip(labels, map(float, values)), key=lambda kv: -kv[1]))
+    p_healthy = float(scorer.healthy_probability(emb)[0])
+    policy = (b['reporting_policy']['domain_policies'][domain] if is_v4
+              else legacy_policy(res.condition_thresholds, res.ood_threshold))
+    decision = decide(scores, {'similarity': similarity}, {'eligible': True, 'domain': domain}, policy)
+    head_label = None
+    if 'model' in b:
+        if is_v4:
+            from scalptrack.reliability_training import feature_matrix
+            head_input = feature_matrix(emb, np.array(['inference']))
+        else:
+            head_input = emb
+        head_scores = b['model'].predict_proba(head_input)[0]
+        head_label = str(b['model'].classes_[int(np.argmax(head_scores))])
+    return {**decision, 'status': 'unavailable' if decision['verdict'] == 'unavailable' else 'ok',
+            'research_head_label': head_label,
+            'class_scores': scores, 'p_healthy': p_healthy, 'similarity': similarity,
+            'score_type': policy['score_type'], 'research_only': policy.get('research_only', True),
+            'reporting_policy': policy,
+            'historical_threshold_support': b.get('threshold_calibration', {}),
+            'score_semantics': ('Calibrated dataset-label probabilities; not clinical disease probabilities'
+                                if is_v4 and b['score_type'] == 'calibrated_head' else
+                                'Research reference percentiles; not disease probabilities or a validated confidence scale'),
+            'model_id': b['model_id']}
 
 
 def analyze(rgb: np.ndarray, res: Resources, *, roi=None, provenance='real', image_id='upload',
-            pixel_scale_um_per_px=None, scale_source=None) -> dict:
+            pixel_scale_um_per_px=None, scale_source=None, coordinate_transform=None) -> dict:
     """Run the classifier and the existing measurement pipeline on one image."""
     request_id = uuid.uuid4().hex
     stage = 'pipeline'
@@ -172,8 +208,40 @@ def analyze(rgb: np.ndarray, res: Resources, *, roi=None, provenance='real', ima
         if result.get('status') == 'failed':
             raise ValueError(result.get('error', 'Pipeline failed'))
         stage = 'deep_classification'
+        roi_rgb = result['_arrays']['roi_rgb']
+        transform = coordinate_transform or map_roi(rgb.shape, rgb.shape, roi)
+        if (transform['normalized_shape'] != list(rgb.shape)
+                or transform['normalized_roi_xyxy'] != result['roi_xyxy']
+                or transform != map_roi(transform['original_shape'], rgb.shape, transform['original_roi_xyxy'])):
+            raise ValueError('ROI coordinate transform does not match the analyzed pixels')
+        scope = 'full_image' if result['roi_xyxy'] == [0, 0, rgb.shape[1], rgb.shape[0]] else 'roi'
+        input_metadata = {
+            'effective_roi_xyxy': result['roi_xyxy'], 'decoded_image_shape': list(rgb.shape),
+            'roi_shape': list(roi_rgb.shape), 'roi_sha256': array_sha256(roi_rgb),
+            'preprocessing_version': res.preprocessing_version, 'scope': scope,
+            'network_preprocessing': ('Resize with ImageNet-mean letterbox to 224; entire ROI is seen'
+                                     if res.preprocessing_version == deep.LETTERBOX_VERSION else
+                                     'ImageNet resize short side to 256 then center crop to 224; only part of the ROI is seen'),
+            'coordinate_transform': transform,
+        }
         started = time.perf_counter()
-        cls = classify(rgb, res)
+        if min(roi_rgb.shape[:2]) < MIN_SIDE_PX:
+            reason = f'Classification requires a crop with minimum side {MIN_SIDE_PX}px'
+            decision = decide({}, {}, {'eligible': False, 'domain': scope, 'reason': reason},
+                              {'version': POLICY_VERSION})
+            cls = {**decision, 'status': 'unavailable',
+                   'class_scores': {}, 'top_score': None, 'p_healthy': None, 'similarity': None,
+                   'model_id': (res.bundle or {}).get('model_id'),
+                   'reason': reason}
+        else:
+            cls = classify(roi_rgb, res, domain=scope)
+            cls['reason'] = f"Model {(res.bundle or {}).get('model_id')}: frozen MobileNetV2 research scores"
+            if cls['verdict'] == 'unavailable':
+                cls['reason'] = cls['rejection_reason']
+        cls.update(input=input_metadata, research_mode=cls.get('research_only', True),
+                   model_artifact_sha256=res.model_artifact_sha256, policy_id=res.policy_id)
+        if scope == 'roi' and (res.bundle or {}).get('bundle_version') != '4.0':
+            cls['reason'] += '; ROI research mode: existing thresholds have not been validated on crops'
         result['timings_s']['deep_embedding_classification'] = time.perf_counter() - started
         result['timings_s']['total'] += result['timings_s']['deep_embedding_classification']
         result['run']['model_id'] = cls['model_id']
@@ -182,8 +250,7 @@ def analyze(rgb: np.ndarray, res: Resources, *, roi=None, provenance='real', ima
                          'model_id': (res.bundle or {}).get('model_id'),
                          'config_id': deep.config_hash(res.cfg), 'failure_category': type(exc).__name__})
         raise UploadError(f"Analysis failed (reference {request_id[:12]}).") from exc
-    result["classification"] = {**result["classification"], **cls, "task_mode": "image_classification",
-                                "reason": "v2 model: frozen MobileNetV2 embeddings + linear head, per-condition match scores"}
+    result["classification"] = {**result["classification"], **cls, "task_mode": "image_classification"}
     return {"result": result, "verdict": cls["verdict"], "top_score": cls["top_score"], "p_healthy": cls["p_healthy"],
             "similarity": cls["similarity"], "overlay": _overlay(result)}
 

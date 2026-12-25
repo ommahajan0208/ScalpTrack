@@ -1,0 +1,16 @@
+schema_version: reporting-development.v1
+score_families: [legacy_match, calibrated_head]
+seed: 17
+legacy_reference:
+  head: logistic_regression
+  C: 0.03
+  weighting: existing_image_class_balanced
+  similarity_weights: [0.0, 10.0, 20.0]
+  folds: 3
+class_targets: {precision_min: 0.80, fpr_max: 0.10, accepted_groups_min: 5}
+ood_negative_false_report_max: 0.10
+negative_kinds_required: [healthy, non_scalp]
+domains: [full_image, roi]
+selection: [eligible_class_macro_recall, selective_accuracy, calibrated_head]
+healthy_reporting: false
+promotion: false

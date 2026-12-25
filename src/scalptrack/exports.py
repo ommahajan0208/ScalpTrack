@@ -74,7 +74,11 @@ def export_result(
     paths: dict[str, str] = {}
     for name, fig in (figures or {}).items():
         p = out / f"{stem}_{name}.png"
-        fig.savefig(p, dpi=dpi, bbox_inches="tight")
+        fig.savefig(p, dpi=dpi, bbox_inches="tight", metadata={
+            "Description": json.dumps(to_jsonable({
+                "classification": result.get("classification"), "roi_xyxy": result.get("roi_xyxy")
+            }), sort_keys=True)
+        })
         paths[f"figure_{name}"] = p.as_posix()
     record = to_jsonable(result)
     record.setdefault("artifacts", {}).update({k: Path(v).name for k, v in paths.items()})

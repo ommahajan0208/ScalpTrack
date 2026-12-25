@@ -25,6 +25,8 @@ from PIL import Image, ImageOps
 
 BACKBONE = "mobilenet_v2"
 PREPROCESSING_VERSION = "mobilenet_v2_center_crop_v1"
+LETTERBOX_VERSION = "mobilenet_v2_letterbox_224_v1"
+PREPROCESSING_VERSIONS = (PREPROCESSING_VERSION, LETTERBOX_VERSION)
 EMBED_DIM = 1280
 INPUT_SIZE = 224
 RESIZE_SIZE = 256
@@ -36,10 +38,30 @@ class WeightAssetError(RuntimeError):
     """The offline pretrained backbone asset is unavailable or invalid."""
 
 
+def preprocess_image(rgb: np.ndarray, version: str = PREPROCESSING_VERSION) -> np.ndarray:
+    """Versioned geometry; letterbox preserves the full field with ImageNet-mean padding."""
+    if version == PREPROCESSING_VERSION:
+        return Backbone.preprocess(rgb)
+    if version != LETTERBOX_VERSION:
+        raise ValueError(f'Unsupported preprocessing: {version}')
+    im = Image.fromarray(rgb)
+    scale = INPUT_SIZE / max(im.size)
+    size = tuple(max(1, round(side * scale)) for side in im.size)
+    resized = np.asarray(im.resize(size, Image.Resampling.BILINEAR), dtype=np.float32) / 255.0
+    arr = np.broadcast_to(_MEAN, (INPUT_SIZE, INPUT_SIZE, 3)).copy()
+    left, top = (INPUT_SIZE - size[0]) // 2, (INPUT_SIZE - size[1]) // 2
+    arr[top:top + size[1], left:left + size[0]] = resized
+    return ((arr - _MEAN) / _STD).transpose(2, 0, 1)
+
+
 class Backbone:
     """Frozen MobileNetV2 feature extractor (global-average-pooled, L2-normalised)."""
 
-    def __init__(self, weights_path: str | Path, weights_sha256: str, threads: int | None = None):
+    def __init__(self, weights_path: str | Path, weights_sha256: str, threads: int | None = None,
+                 preprocessing_version: str = PREPROCESSING_VERSION):
+        if preprocessing_version not in PREPROCESSING_VERSIONS:
+            raise ValueError(f'Unsupported preprocessing: {preprocessing_version}')
+        self.preprocessing_version = preprocessing_version
         path = Path(weights_path)
         if len(weights_sha256) != 64 or any(c not in "0123456789abcdef" for c in weights_sha256.lower()):
             raise WeightAssetError("Configure the full 64-character SHA-256 for the offline weights")
@@ -86,7 +108,8 @@ class Backbone:
         out = []
         with self.torch.inference_mode():
             for s in range(0, len(images), batch_size):
-                batch = np.stack([self.preprocess(im) for im in images[s : s + batch_size]])
+                batch = np.stack([preprocess_image(im, getattr(self, 'preprocessing_version', PREPROCESSING_VERSION))
+                                  for im in images[s : s + batch_size]])
                 feats = self.net(self.torch.from_numpy(batch)).numpy()
                 out.append(feats)
         emb = np.concatenate(out) if out else np.zeros((0, EMBED_DIM), np.float32)
@@ -112,6 +135,10 @@ def runtime_compatibility() -> dict[str, str]:
 
 def validate_bundle(bundle: dict, config: dict | None = None) -> None:
     """Fail closed for bundles that cannot be interpreted by this runtime."""
+    if bundle.get('bundle_version') == '4.0':
+        from scalptrack.model_release import validate_v4
+        validate_v4(bundle, config)
+        return
     required = ("bundle_version", "model_id", "backbone", "classes", "match_scorer", "model", "deep_runtime",
                 "config_hash", "dataset", "split_hash", "preprocessing_version", "threshold_calibration",
                 "training_timestamp", "expected_input_format")
@@ -246,12 +273,15 @@ class MatchScorer:
     on one class. Here each condition is scored on its own:
 
     raw_c   = log p_head(c) + weight * mean cosine of the k most similar TRAIN photos of class c
-    match_c = share of VALIDATION photos of class c whose raw_c is at most this photo's raw_c
-              (a conformal p-value), times (1 - p_head(healthy)) when the head has a healthy class
+    match_c = share of reference photos of class c whose raw_c is at most this photo's raw_c,
+              times (1 - p_head(healthy)) when the head has a healthy class.
+              This empirical percentile has no certified conformal or disease-probability interpretation.
 
     A typical photo of condition c gets a match around 50% for c. A photo that is atypical for every
     condition, or that the head considers healthy, gets a low match for all of them. Only classes
-    calibrated with validation photos get a match score (``match_classes``).
+    represented in the supplied reference photos get a match score (``match_classes``).
+    Historical bundles use validation references; Phase 5 uses TRAIN-only groups
+    disjoint from head fitting and policy development.
     """
 
     def __init__(self, head, train_emb: np.ndarray, train_y: np.ndarray, k: int = 5, weight: float = 20.0,
