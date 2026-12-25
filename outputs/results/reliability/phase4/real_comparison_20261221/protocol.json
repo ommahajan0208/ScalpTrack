@@ -1,0 +1,101 @@
+{
+  "protocol_sha256": "a476b9f42831ff679a041499c389743e31304ea670ca6bae5f809088471a0bcb",
+  "split_sha256": "bf7aa81cb9b6d84a6bb35826c9a9ad9bd677ead7a1a1f07d18485b54bca4e77b",
+  "membership_sha256": "3479e2d9e2bdb2a95ec09eb2b5c5ab75386582f817b9118cf312269c550cc010",
+  "folds_sha256": "6f514e02bb34f2475bef8a5417fbbf64ff7a03c5dfa7d05aed39ecbbe82a45cd",
+  "fold_counts": [
+    {
+      "seed": 17,
+      "outer_fold": 0,
+      "outer_folds": 5,
+      "inner_folds": 3
+    },
+    {
+      "seed": 17,
+      "outer_fold": 1,
+      "outer_folds": 5,
+      "inner_folds": 3
+    },
+    {
+      "seed": 17,
+      "outer_fold": 2,
+      "outer_folds": 5,
+      "inner_folds": 3
+    },
+    {
+      "seed": 17,
+      "outer_fold": 3,
+      "outer_folds": 5,
+      "inner_folds": 3
+    },
+    {
+      "seed": 17,
+      "outer_fold": 4,
+      "outer_folds": 5,
+      "inner_folds": 3
+    },
+    {
+      "seed": 42,
+      "outer_fold": 0,
+      "outer_folds": 5,
+      "inner_folds": 3
+    },
+    {
+      "seed": 42,
+      "outer_fold": 1,
+      "outer_folds": 5,
+      "inner_folds": 3
+    },
+    {
+      "seed": 42,
+      "outer_fold": 2,
+      "outer_folds": 5,
+      "inner_folds": 3
+    },
+    {
+      "seed": 42,
+      "outer_fold": 3,
+      "outer_folds": 5,
+      "inner_folds": 3
+    },
+    {
+      "seed": 42,
+      "outer_fold": 4,
+      "outer_folds": 5,
+      "inner_folds": 3
+    },
+    {
+      "seed": 73,
+      "outer_fold": 0,
+      "outer_folds": 5,
+      "inner_folds": 3
+    },
+    {
+      "seed": 73,
+      "outer_fold": 1,
+      "outer_folds": 5,
+      "inner_folds": 3
+    },
+    {
+      "seed": 73,
+      "outer_fold": 2,
+      "outer_folds": 5,
+      "inner_folds": 3
+    },
+    {
+      "seed": 73,
+      "outer_fold": 3,
+      "outer_folds": 5,
+      "inner_folds": 3
+    },
+    {
+      "seed": 73,
+      "outer_fold": 4,
+      "outer_folds": 5,
+      "inner_folds": 3
+    }
+  ],
+  "patient_identity": "unknown_unless_explicitly_supplied",
+  "historical_test": "already_exposed_frozen_regression_only",
+  "protocol_digest": "e67c7b5235406b60cd4dbe25e8f5df526487a8cbe5a360a73a9b39e8a2027f91"
+}

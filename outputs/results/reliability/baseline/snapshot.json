@@ -1,0 +1,1110 @@
+{
+  "artifacts": {
+    "bundle": {
+      "path": "models/kaggle_hair_diseases/deep_bundle.joblib",
+      "sha256": "e47ced87281f16e05a1ebac5b6cdee8f3aa3d38f7d6ddf48bbf673e7a588e417",
+      "size_bytes": 12586160
+    },
+    "config": {
+      "path": "configs/default.yaml",
+      "sha256": "80ee42a2745b2a42754014812f526207a5c48d64b6ab8b34d27a9ab6befddeaa",
+      "size_bytes": 6837
+    },
+    "manifest": {
+      "path": "data/manifests/kaggle_hair_diseases_manifest.csv",
+      "sha256": "0d4016109ef470ef2f28abc2d1ad4e3af6b33909fb9eaa415d1fc93c8383ffc4",
+      "size_bytes": 6450741
+    },
+    "metrics": {
+      "path": "outputs/results/model_v2/metrics.json",
+      "sha256": "5fa8bd8cfb82116d8466ebc3d9ec247b31259556ba064ff03b692a26af040021",
+      "size_bytes": 13877
+    },
+    "protocol": {
+      "path": "plan/refactor-inference-reliability-1.md",
+      "sha256": "7748d327af919568c9bc4b638463abf315d92a8aef1a1a6fc2cb1c07a54b72fa",
+      "size_bytes": 38605
+    },
+    "sidecar": {
+      "path": "models/kaggle_hair_diseases/deep_bundle.json",
+      "sha256": "1741cdc5580ec97c250cdf59b33a767bfc0b1f0051f437204bcf7ee4982f7168",
+      "size_bytes": 4798
+    },
+    "split": {
+      "path": "data/manifests/kaggle_hair_diseases_splits_v2.csv",
+      "sha256": "bf7aa81cb9b6d84a6bb35826c9a9ad9bd677ead7a1a1f07d18485b54bca4e77b",
+      "size_bytes": 1544940
+    }
+  },
+  "config": {
+    "classification": {
+      "class_weight": "balanced",
+      "logreg_C_grid": [
+        0.01,
+        0.1,
+        1.0,
+        10.0
+      ],
+      "max_images_per_class": null,
+      "near_duplicate_accept_corr": 0.98,
+      "near_duplicate_hamming": 6,
+      "near_duplicate_min_corr": 0.7,
+      "near_duplicate_orb_inliers": 25,
+      "rf_n_estimators": 300,
+      "rf_n_jobs": 1,
+      "split_fractions": [
+        0.7,
+        0.15,
+        0.15
+      ],
+      "split_policy": "publisher_if_clean",
+      "task_mode": "auto",
+      "uncertainty_threshold": null
+    },
+    "datasets": {
+      "primary": "kaggle_hair_diseases",
+      "sources": {
+        "kaggle_hair_diseases": {
+          "dir": "data/raw/kaggle_hair_diseases",
+          "healthy_dir": "Hair Diseases - Final/healthy_hair",
+          "healthy_min_unique": 50,
+          "layout": "split_class_folders",
+          "license": "CC BY-NC-SA 4.0",
+          "split_aliases": {
+            "test": "test",
+            "train": "train",
+            "val": "validation",
+            "valid": "validation",
+            "validation": "validation"
+          },
+          "task_type": "image_classification",
+          "url": "https://www.kaggle.com/datasets/sundarannamalai/hair-diseases",
+          "version": "1"
+        },
+        "litmers_scalp": {
+          "dir": "data/raw/litmers_scalp",
+          "layout": "yolo",
+          "license": "CC BY 4.0",
+          "task_type": "demonstration_only",
+          "url": "https://universe.roboflow.com/litmers-cwywf/scalp-bo6xy",
+          "version": null
+        },
+        "maheshwariss_hair_and_scalp": {
+          "dir": "data/raw/maheshwariss_hair_and_scalp",
+          "layout": "yolo",
+          "license": "CC BY 4.0",
+          "task_type": "region_classification",
+          "url": "https://universe.roboflow.com/maheshwariss-workspace-nn7d1/hair-and-scalp-w3ih8",
+          "version": null
+        }
+      }
+    },
+    "deep": {
+      "backbone": "mobilenet_v2",
+      "torch_threads": 2,
+      "weights_path": "models/weights/mobilenet_v2-7ebf99e0.pth",
+      "weights_sha256": "7ebf99e03e254b273379b23edca7ec0da9f48273b23a332b93c1c99d49e86e8f"
+    },
+    "edges": {
+      "canny_blur_ksize": 5,
+      "canny_blur_sigma": 1.2,
+      "canny_pairs": [
+        [
+          30,
+          90
+        ],
+        [
+          50,
+          150
+        ],
+        [
+          80,
+          200
+        ]
+      ],
+      "gradient_threshold_fraction": 0.25,
+      "sobel_ksize": 3
+    },
+    "face": {
+      "cascade_path": null,
+      "equalize": true,
+      "min_neighbors": 5,
+      "min_size": [
+        40,
+        40
+      ],
+      "scale_factor": 1.1
+    },
+    "filters": {
+      "bilateral": {
+        "d": 7,
+        "sigma_color": 50,
+        "sigma_space": 7
+      },
+      "border": "reflect101",
+      "gaussian_kernels": [
+        3,
+        5
+      ],
+      "gaussian_sigma": 1.0,
+      "laplacian_alpha": 0.5,
+      "laplacian_ksize": 1,
+      "mean_kernels": [
+        3,
+        5
+      ],
+      "median_kernels": [
+        3,
+        5
+      ],
+      "synthetic_noise_sigma": 15.0
+    },
+    "image": {
+      "max_decoded_pixels": 20000000,
+      "min_side_px": 32,
+      "supported_extensions": [
+        ".jpg",
+        ".jpeg",
+        ".png",
+        ".bmp",
+        ".tif",
+        ".tiff",
+        ".webp"
+      ]
+    },
+    "measurements": {
+      "crossing_merge_gap_px": 2,
+      "max_junction_fraction": 0.2,
+      "min_component_area": 30,
+      "min_resolvable_width_px": 4.0,
+      "pixel_scale_um_per_px": null,
+      "shaft_min_elongation": 3.0,
+      "shaft_min_length_px": 40,
+      "width_exclude_radius_px": 4,
+      "width_offset_px": 0.0
+    },
+    "paths": {
+      "demo": "outputs/demo",
+      "derived": "data/derived",
+      "figures": "outputs/figures",
+      "manifests": "data/manifests",
+      "models": "models",
+      "raw": "data/raw",
+      "reports": "reports",
+      "results": "outputs/results",
+      "synthetic": "data/synthetic"
+    },
+    "pyramids": {
+      "max_levels": 4,
+      "min_side_px": 16
+    },
+    "quality": {
+      "blur_laplacian_var_min": 60.0,
+      "bright_fraction_max": 0.1,
+      "bright_level": 245,
+      "dark_fraction_max": 0.35,
+      "dark_level": 20,
+      "min_roi_side_px": 64
+    },
+    "schema_version": "1.0",
+    "seed": 42,
+    "segmentation": {
+      "adaptive_block_sizes": [
+        15,
+        31,
+        51
+      ],
+      "adaptive_c": 8,
+      "close_kernel": 3,
+      "fixed_threshold": 90,
+      "flake_bright_percentile": 98.5,
+      "flake_max_area": 2000,
+      "flake_max_saturation": 70,
+      "flake_min_area": 6,
+      "glare_s_max": 25,
+      "glare_v_min": 250,
+      "hair_block_size": 15,
+      "hair_method": "adaptive_gaussian",
+      "min_component_area": 30,
+      "open_kernel": 0,
+      "shadow_v_max": 25
+    },
+    "stereo": {
+      "block_size": 5,
+      "border_px": 8,
+      "disp12_max_diff": 1,
+      "error_threshold_px": 1.0,
+      "lr_check_tolerance_px": 1.0,
+      "num_disparities": 96,
+      "real": {
+        "calibration_schema_version": "stereo-calibration.v1",
+        "data_root": "data/raw/stereo_controlled",
+        "known_object_relative_error_tolerance": 0.1,
+        "max_sync_delta_ms": 20.0,
+        "notes": "No verified public scalp stereo dataset; use controlled capture after calibration validation.",
+        "pair_schema_version": "stereo-pair.v1",
+        "status": "unavailable"
+      },
+      "speckle_range": 2,
+      "speckle_window_size": 100,
+      "synthetic": {
+        "baseline_mm": 60.0,
+        "focal_px": 500.0,
+        "height": 360,
+        "units": "mm",
+        "width": 480
+      },
+      "uniqueness_ratio": 10
+    },
+    "texture": {
+      "angles_deg": [
+        0,
+        45,
+        90,
+        135
+      ],
+      "distances": [
+        1,
+        2,
+        4
+      ],
+      "feature_size": 256,
+      "levels": 32
+    }
+  },
+  "config_hash": "acbb16be046776cf4a1d9073d483b5865ce68461cb681eb9863267fecb825561",
+  "created_utc": "2026-12-20T05:03:53.594172+00:00",
+  "group_counts": {
+    "test": 127,
+    "train": 647,
+    "validation": 146
+  },
+  "image_counts": {
+    "test": 2111,
+    "train": 7792,
+    "validation": 1946
+  },
+  "mode": "saved_evidence_only",
+  "model_id": "kaggle_hair_diseases__mobilenetv2_linear_C0.1__seed42__v3",
+  "note": "Historical scores copied from disk; no inference, retraining, or model selection performed.",
+  "per_class_group_counts": {
+    "alopecia_areata": {
+      "test": 5,
+      "train": 28,
+      "validation": 4
+    },
+    "contact_dermatitis": {
+      "test": 7,
+      "train": 109,
+      "validation": 15
+    },
+    "folliculitis": {
+      "test": 5,
+      "train": 30,
+      "validation": 5
+    },
+    "head_lice": {
+      "test": 15,
+      "train": 43,
+      "validation": 13
+    },
+    "lichen_planus": {
+      "test": 8,
+      "train": 28,
+      "validation": 9
+    },
+    "male_pattern_baldness": {
+      "test": 8,
+      "train": 42,
+      "validation": 7
+    },
+    "psoriasis": {
+      "test": 7,
+      "train": 26,
+      "validation": 5
+    },
+    "seborrheic_dermatitis": {
+      "test": 11,
+      "train": 88,
+      "validation": 11
+    },
+    "telogen_effluvium": {
+      "test": 7,
+      "train": 30,
+      "validation": 9
+    },
+    "tinea_capitis": {
+      "test": 55,
+      "train": 224,
+      "validation": 68
+    }
+  },
+  "preprocessing_version": "mobilenet_v2_center_crop_v1",
+  "saved_metrics": {
+    "after_confusion_matrix": [
+      [
+        84,
+        0,
+        0,
+        0,
+        0,
+        29,
+        0,
+        1,
+        31,
+        34
+      ],
+      [
+        0,
+        100,
+        2,
+        19,
+        9,
+        0,
+        72,
+        77,
+        0,
+        52
+      ],
+      [
+        0,
+        0,
+        85,
+        1,
+        44,
+        0,
+        2,
+        4,
+        0,
+        38
+      ],
+      [
+        0,
+        6,
+        0,
+        192,
+        25,
+        0,
+        9,
+        53,
+        30,
+        4
+      ],
+      [
+        2,
+        0,
+        0,
+        1,
+        85,
+        11,
+        22,
+        15,
+        0,
+        53
+      ],
+      [
+        4,
+        0,
+        0,
+        0,
+        0,
+        174,
+        0,
+        0,
+        9,
+        0
+      ],
+      [
+        0,
+        1,
+        0,
+        11,
+        1,
+        0,
+        102,
+        14,
+        6,
+        27
+      ],
+      [
+        0,
+        0,
+        3,
+        30,
+        0,
+        0,
+        16,
+        138,
+        0,
+        4
+      ],
+      [
+        25,
+        1,
+        0,
+        0,
+        41,
+        30,
+        28,
+        15,
+        41,
+        16
+      ],
+      [
+        2,
+        0,
+        0,
+        1,
+        0,
+        0,
+        2,
+        7,
+        2,
+        168
+      ]
+    ],
+    "after_embedding_head_v2_split": {
+      "accuracy": 0.5537659876835623,
+      "balanced_accuracy": 0.5725333373792386,
+      "macro_f1": 0.5443271194270862,
+      "weighted_f1": 0.544432053383988
+    },
+    "after_per_class": {
+      "accuracy": 0.5537659876835623,
+      "alopecia_areata": {
+        "f1-score": 0.5675675675675675,
+        "precision": 0.717948717948718,
+        "recall": 0.4692737430167598,
+        "support": 179.0
+      },
+      "contact_dermatitis": {
+        "f1-score": 0.45558086560364464,
+        "precision": 0.9259259259259259,
+        "recall": 0.3021148036253776,
+        "support": 331.0
+      },
+      "folliculitis": {
+        "f1-score": 0.6439393939393939,
+        "precision": 0.9444444444444444,
+        "recall": 0.4885057471264368,
+        "support": 174.0
+      },
+      "head_lice": {
+        "f1-score": 0.6689895470383276,
+        "precision": 0.7529411764705882,
+        "recall": 0.6018808777429467,
+        "support": 319.0
+      },
+      "lichen_planus": {
+        "f1-score": 0.43147208121827413,
+        "precision": 0.4146341463414634,
+        "recall": 0.4497354497354497,
+        "support": 189.0
+      },
+      "macro avg": {
+        "f1-score": 0.5443271194270862,
+        "precision": 0.6066877385859869,
+        "recall": 0.5725333373792386,
+        "support": 2111.0
+      },
+      "male_pattern_baldness": {
+        "f1-score": 0.8074245939675174,
+        "precision": 0.7131147540983607,
+        "recall": 0.93048128342246,
+        "support": 187.0
+      },
+      "psoriasis": {
+        "f1-score": 0.491566265060241,
+        "precision": 0.4031620553359684,
+        "recall": 0.6296296296296297,
+        "support": 162.0
+      },
+      "seborrheic_dermatitis": {
+        "f1-score": 0.5359223300970873,
+        "precision": 0.42592592592592593,
+        "recall": 0.7225130890052356,
+        "support": 191.0
+      },
+      "telogen_effluvium": {
+        "f1-score": 0.25949367088607594,
+        "precision": 0.3445378151260504,
+        "recall": 0.20812182741116753,
+        "support": 197.0
+      },
+      "tinea_capitis": {
+        "f1-score": 0.5813148788927336,
+        "precision": 0.42424242424242425,
+        "recall": 0.9230769230769231,
+        "support": 182.0
+      },
+      "weighted avg": {
+        "f1-score": 0.544432053383988,
+        "precision": 0.636183969163863,
+        "recall": 0.5537659876835623,
+        "support": 2111.0
+      }
+    },
+    "classes": [
+      "alopecia_areata",
+      "contact_dermatitis",
+      "folliculitis",
+      "head_lice",
+      "lichen_planus",
+      "male_pattern_baldness",
+      "psoriasis",
+      "seborrheic_dermatitis",
+      "telogen_effluvium",
+      "tinea_capitis"
+    ],
+    "dataset": {
+      "source": "kaggle_hair_diseases",
+      "split_v2_counts": {
+        "test": {
+          "alopecia_areata": 179,
+          "contact_dermatitis": 331,
+          "folliculitis": 174,
+          "head_lice": 319,
+          "lichen_planus": 189,
+          "male_pattern_baldness": 187,
+          "psoriasis": 162,
+          "seborrheic_dermatitis": 191,
+          "telogen_effluvium": 197,
+          "tinea_capitis": 182
+        },
+        "train": {
+          "alopecia_areata": 847,
+          "contact_dermatitis": 609,
+          "folliculitis": 814,
+          "head_lice": 725,
+          "lichen_planus": 796,
+          "male_pattern_baldness": 825,
+          "psoriasis": 777,
+          "seborrheic_dermatitis": 769,
+          "telogen_effluvium": 825,
+          "tinea_capitis": 805
+        },
+        "validation": {
+          "alopecia_areata": 174,
+          "contact_dermatitis": 243,
+          "folliculitis": 212,
+          "head_lice": 156,
+          "lichen_planus": 215,
+          "male_pattern_baldness": 188,
+          "psoriasis": 195,
+          "seborrheic_dermatitis": 172,
+          "telogen_effluvium": 178,
+          "tinea_capitis": 213
+        }
+      },
+      "usable_images": 11849
+    },
+    "healthy": null,
+    "healthy_disabled_reason": "No person-held-out healthy validation protocol is available",
+    "match_scores": {
+      "test": {
+        "accuracy": 0.527238275698721,
+        "balanced_accuracy": 0.5484210492510042,
+        "confusion_matrix": [
+          [
+            88,
+            5,
+            0,
+            0,
+            0,
+            18,
+            0,
+            1,
+            53,
+            14
+          ],
+          [
+            0,
+            115,
+            3,
+            3,
+            2,
+            0,
+            184,
+            20,
+            0,
+            4
+          ],
+          [
+            0,
+            0,
+            82,
+            0,
+            43,
+            0,
+            5,
+            4,
+            1,
+            39
+          ],
+          [
+            0,
+            3,
+            0,
+            157,
+            21,
+            0,
+            45,
+            4,
+            89,
+            0
+          ],
+          [
+            0,
+            4,
+            0,
+            0,
+            47,
+            0,
+            90,
+            0,
+            13,
+            35
+          ],
+          [
+            7,
+            6,
+            0,
+            0,
+            0,
+            129,
+            5,
+            1,
+            39,
+            0
+          ],
+          [
+            0,
+            3,
+            0,
+            0,
+            1,
+            0,
+            137,
+            1,
+            18,
+            2
+          ],
+          [
+            0,
+            4,
+            1,
+            12,
+            1,
+            0,
+            50,
+            123,
+            0,
+            0
+          ],
+          [
+            20,
+            2,
+            0,
+            0,
+            40,
+            3,
+            37,
+            5,
+            90,
+            0
+          ],
+          [
+            1,
+            2,
+            0,
+            0,
+            0,
+            0,
+            9,
+            8,
+            17,
+            145
+          ]
+        ],
+        "labels": [
+          "alopecia_areata",
+          "contact_dermatitis",
+          "folliculitis",
+          "head_lice",
+          "lichen_planus",
+          "male_pattern_baldness",
+          "psoriasis",
+          "seborrheic_dermatitis",
+          "telogen_effluvium",
+          "tinea_capitis"
+        ],
+        "macro_f1": 0.5492538034172173,
+        "n": 2111,
+        "per_class": {
+          "accuracy": 0.527238275698721,
+          "alopecia_areata": {
+            "f1-score": 0.5966101694915255,
+            "precision": 0.7586206896551724,
+            "recall": 0.49162011173184356,
+            "support": 179.0
+          },
+          "contact_dermatitis": {
+            "f1-score": 0.4842105263157895,
+            "precision": 0.7986111111111112,
+            "recall": 0.3474320241691843,
+            "support": 331.0
+          },
+          "folliculitis": {
+            "f1-score": 0.6307692307692307,
+            "precision": 0.9534883720930233,
+            "recall": 0.47126436781609193,
+            "support": 174.0
+          },
+          "head_lice": {
+            "f1-score": 0.639511201629328,
+            "precision": 0.9127906976744186,
+            "recall": 0.49216300940438873,
+            "support": 319.0
+          },
+          "lichen_planus": {
+            "f1-score": 0.27325581395348836,
+            "precision": 0.3032258064516129,
+            "recall": 0.24867724867724866,
+            "support": 189.0
+          },
+          "macro avg": {
+            "f1-score": 0.5492538034172173,
+            "precision": 0.6454980425755461,
+            "recall": 0.5484210492510042,
+            "support": 2111.0
+          },
+          "male_pattern_baldness": {
+            "f1-score": 0.7655786350148368,
+            "precision": 0.86,
+            "recall": 0.6898395721925134,
+            "support": 187.0
+          },
+          "psoriasis": {
+            "f1-score": 0.3784530386740331,
+            "precision": 0.24377224199288255,
+            "recall": 0.845679012345679,
+            "support": 162.0
+          },
+          "seborrheic_dermatitis": {
+            "f1-score": 0.6871508379888268,
+            "precision": 0.7365269461077845,
+            "recall": 0.643979057591623,
+            "support": 191.0
+          },
+          "telogen_effluvium": {
+            "f1-score": 0.3481624758220503,
+            "precision": 0.28125,
+            "recall": 0.45685279187817257,
+            "support": 197.0
+          },
+          "tinea_capitis": {
+            "f1-score": 0.6888361045130641,
+            "precision": 0.606694560669456,
+            "recall": 0.7967032967032966,
+            "support": 182.0
+          },
+          "weighted avg": {
+            "f1-score": 0.5505185971991833,
+            "precision": 0.6733030212690709,
+            "recall": 0.527238275698721,
+            "support": 2111.0
+          }
+        },
+        "weighted_f1": 0.5505185971991833
+      },
+      "weight_selection_val_macro_f1": {
+        "10.0": 0.6129591177228146,
+        "20.0": 0.6254792914421696,
+        "40.0": 0.619855546110864
+      }
+    },
+    "model_id": "kaggle_hair_diseases__mobilenetv2_linear_C0.1__seed42__v3",
+    "note": "Application rebuild; no classical comparison or shortcut/OOD probe rerun",
+    "split_hash": "6ef0aacddeec9b919006956cb9842309318c0bbdc813c73e1f6d5a8f1b1f91fd",
+    "thresholds": {
+      "ood_similarity": 0.5737452507019043,
+      "per_condition": {
+        "alopecia_areata": {
+          "false_positive_rate": 0.05474040632054176,
+          "n_validation": 174,
+          "precision": 0.6311787072243346,
+          "recall": 0.9540229885057471,
+          "target_recall": 0.95,
+          "threshold": 0.05142857142857143
+        },
+        "contact_dermatitis": {
+          "false_positive_rate": 0.5302407516147974,
+          "n_validation": 243,
+          "precision": 0.2037037037037037,
+          "recall": 0.9506172839506173,
+          "target_recall": 0.95,
+          "threshold": 0.05327868852459016
+        },
+        "folliculitis": {
+          "false_positive_rate": 0.11418685121107267,
+          "n_validation": 212,
+          "precision": 0.505,
+          "recall": 0.9528301886792453,
+          "target_recall": 0.95,
+          "threshold": 0.051643192488262914
+        },
+        "head_lice": {
+          "false_positive_rate": 0.012849162011173185,
+          "n_validation": 156,
+          "precision": 0.8662790697674418,
+          "recall": 0.9551282051282052,
+          "target_recall": 0.95,
+          "threshold": 0.050955414012738856
+        },
+        "lichen_planus": {
+          "false_positive_rate": 0.14846909300982092,
+          "n_validation": 215,
+          "precision": 0.44372294372294374,
+          "recall": 0.9534883720930233,
+          "target_recall": 0.95,
+          "threshold": 0.05092592592592592
+        },
+        "male_pattern_baldness": {
+          "false_positive_rate": 0.020477815699658702,
+          "n_validation": 188,
+          "precision": 0.8325581395348837,
+          "recall": 0.9521276595744681,
+          "target_recall": 0.95,
+          "threshold": 0.05291005291005291
+        },
+        "psoriasis": {
+          "false_positive_rate": 0.5385494003426613,
+          "n_validation": 195,
+          "precision": 0.16474756421612047,
+          "recall": 0.9538461538461539,
+          "target_recall": 0.95,
+          "threshold": 0.05102040816326531
+        },
+        "seborrheic_dermatitis": {
+          "false_positive_rate": 0.2666290868094701,
+          "n_validation": 172,
+          "precision": 0.25745682888540034,
+          "recall": 0.9534883720930233,
+          "target_recall": 0.95,
+          "threshold": 0.05202312138728324
+        },
+        "telogen_effluvium": {
+          "false_positive_rate": 0.3591628959276018,
+          "n_validation": 178,
+          "precision": 0.2111801242236025,
+          "recall": 0.9550561797752809,
+          "target_recall": 0.95,
+          "threshold": 0.05027932960893855
+        },
+        "tinea_capitis": {
+          "false_positive_rate": 0.15233698788228506,
+          "n_validation": 213,
+          "precision": 0.4346895074946467,
+          "recall": 0.9530516431924883,
+          "target_recall": 0.95,
+          "threshold": 0.0514018691588785
+        }
+      }
+    },
+    "validation_selection": [
+      {
+        "model": "linear_head_C0.003",
+        "val_accuracy": 0.5323741007194245,
+        "val_macro_f1": 0.5310164912237723
+      },
+      {
+        "model": "linear_head_C0.01",
+        "val_accuracy": 0.5590955806783144,
+        "val_macro_f1": 0.5602370943477466
+      },
+      {
+        "model": "linear_head_C0.03",
+        "val_accuracy": 0.578622816032888,
+        "val_macro_f1": 0.5776012456489414
+      },
+      {
+        "model": "linear_head_C0.1",
+        "val_accuracy": 0.5976361767728674,
+        "val_macro_f1": 0.5946199720124785
+      },
+      {
+        "model": "linear_head_C0.3",
+        "val_accuracy": 0.5801644398766701,
+        "val_macro_f1": 0.5748218211793172
+      },
+      {
+        "model": "linear_head_C1",
+        "val_accuracy": 0.5986639260020555,
+        "val_macro_f1": 0.5933507104665043
+      }
+    ]
+  },
+  "schema_version": "reliability-baseline.v1",
+  "sidecar": {
+    "backbone": "mobilenet_v2",
+    "bundle_version": "3.0",
+    "classes": [
+      "alopecia_areata",
+      "contact_dermatitis",
+      "folliculitis",
+      "head_lice",
+      "lichen_planus",
+      "male_pattern_baldness",
+      "psoriasis",
+      "seborrheic_dermatitis",
+      "telogen_effluvium",
+      "tinea_capitis"
+    ],
+    "condition_thresholds": {
+      "alopecia_areata": 0.05142857142857143,
+      "contact_dermatitis": 0.05327868852459016,
+      "folliculitis": 0.051643192488262914,
+      "head_lice": 0.050955414012738856,
+      "lichen_planus": 0.05092592592592592,
+      "male_pattern_baldness": 0.05291005291005291,
+      "psoriasis": 0.05102040816326531,
+      "seborrheic_dermatitis": 0.05202312138728324,
+      "telogen_effluvium": 0.05027932960893855,
+      "tinea_capitis": 0.0514018691588785
+    },
+    "config_hash": "acbb16be046776cf4a1d9073d483b5865ce68461cb681eb9863267fecb825561",
+    "data_provenance": "real",
+    "dataset": {
+      "source": "kaggle_hair_diseases",
+      "version": "1"
+    },
+    "deep_runtime": {
+      "backbone": "mobilenet_v2",
+      "torch": "2.6.0+cpu",
+      "torchvision": "0.21.0+cpu"
+    },
+    "expected_input_format": {
+      "color_order": "RGB",
+      "dtype": "uint8",
+      "shape": [
+        "H",
+        "W",
+        3
+      ]
+    },
+    "healthy_label": null,
+    "healthy_threshold": 0.5,
+    "match_level": 0.05027932960893855,
+    "model_id": "kaggle_hair_diseases__mobilenetv2_linear_C0.1__seed42__v3",
+    "model_type": "frozen_mobilenetv2_linear_head",
+    "ood_similarity_threshold": 0.5737452507019043,
+    "platform": {
+      "python": "3.11.9"
+    },
+    "preprocessing_version": "mobilenet_v2_center_crop_v1",
+    "seed": 42,
+    "split": "existing v2 copy groups; content hashes and boundary separation verified",
+    "split_hash": "6ef0aacddeec9b919006956cb9842309318c0bbdc813c73e1f6d5a8f1b1f91fd",
+    "threshold_calibration": {
+      "method": "validation_quantile",
+      "per_condition": {
+        "alopecia_areata": {
+          "false_positive_rate": 0.05474040632054176,
+          "n_validation": 174,
+          "precision": 0.6311787072243346,
+          "recall": 0.9540229885057471,
+          "target_recall": 0.95,
+          "threshold": 0.05142857142857143
+        },
+        "contact_dermatitis": {
+          "false_positive_rate": 0.5302407516147974,
+          "n_validation": 243,
+          "precision": 0.2037037037037037,
+          "recall": 0.9506172839506173,
+          "target_recall": 0.95,
+          "threshold": 0.05327868852459016
+        },
+        "folliculitis": {
+          "false_positive_rate": 0.11418685121107267,
+          "n_validation": 212,
+          "precision": 0.505,
+          "recall": 0.9528301886792453,
+          "target_recall": 0.95,
+          "threshold": 0.051643192488262914
+        },
+        "head_lice": {
+          "false_positive_rate": 0.012849162011173185,
+          "n_validation": 156,
+          "precision": 0.8662790697674418,
+          "recall": 0.9551282051282052,
+          "target_recall": 0.95,
+          "threshold": 0.050955414012738856
+        },
+        "lichen_planus": {
+          "false_positive_rate": 0.14846909300982092,
+          "n_validation": 215,
+          "precision": 0.44372294372294374,
+          "recall": 0.9534883720930233,
+          "target_recall": 0.95,
+          "threshold": 0.05092592592592592
+        },
+        "male_pattern_baldness": {
+          "false_positive_rate": 0.020477815699658702,
+          "n_validation": 188,
+          "precision": 0.8325581395348837,
+          "recall": 0.9521276595744681,
+          "target_recall": 0.95,
+          "threshold": 0.05291005291005291
+        },
+        "psoriasis": {
+          "false_positive_rate": 0.5385494003426613,
+          "n_validation": 195,
+          "precision": 0.16474756421612047,
+          "recall": 0.9538461538461539,
+          "target_recall": 0.95,
+          "threshold": 0.05102040816326531
+        },
+        "seborrheic_dermatitis": {
+          "false_positive_rate": 0.2666290868094701,
+          "n_validation": 172,
+          "precision": 0.25745682888540034,
+          "recall": 0.9534883720930233,
+          "target_recall": 0.95,
+          "threshold": 0.05202312138728324
+        },
+        "telogen_effluvium": {
+          "false_positive_rate": 0.3591628959276018,
+          "n_validation": 178,
+          "precision": 0.2111801242236025,
+          "recall": 0.9550561797752809,
+          "target_recall": 0.95,
+          "threshold": 0.05027932960893855
+        },
+        "tinea_capitis": {
+          "false_positive_rate": 0.15233698788228506,
+          "n_validation": 213,
+          "precision": 0.4346895074946467,
+          "recall": 0.9530516431924883,
+          "target_recall": 0.95,
+          "threshold": 0.0514018691588785
+        }
+      },
+      "target_recall": 0.95
+    },
+    "trained_on": "kaggle_hair_diseases",
+    "training_timestamp": "2026-12-19T06:35:45Z"
+  },
+  "versions": {
+    "joblib": "1.6.0",
+    "numpy": "2.4.6",
+    "opencv-python-headless": "4.14.0.94",
+    "pandas": "3.1.2",
+    "pillow": "13.0.0",
+    "python": "3.11.9",
+    "scikit-image": "0.26.0",
+    "scikit-learn": "1.9.1",
+    "streamlit": "1.68.0",
+    "torch": "2.6.0+cpu",
+    "torchvision": "0.21.0+cpu"
+  }
+}

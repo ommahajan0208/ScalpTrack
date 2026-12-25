@@ -1,0 +1,38 @@
+{
+  "protocol_digest": "e67c7b5235406b60cd4dbe25e8f5df526487a8cbe5a360a73a9b39e8a2027f91",
+  "provenance": {
+    "config_sha256": "acbb16be046776cf4a1d9073d483b5865ce68461cb681eb9863267fecb825561",
+    "weights_sha256": "7ebf99e03e254b273379b23edca7ec0da9f48273b23a332b93c1c99d49e86e8f",
+    "python": "3.11.9",
+    "roi_annotations_sha256": null,
+    "packages": {
+      "numpy": "2.4.6",
+      "pandas": "3.1.2",
+      "scikit-learn": "1.9.1",
+      "torch": "2.6.0+cpu",
+      "torchvision": "0.21.0+cpu",
+      "joblib": "1.6.0"
+    },
+    "source_sha256": {
+      "C:\\Users\\OM MAHAJAN\\Dev_Om\\hackathon\\ScalpTrack\\scripts\\train_reliability.py": "fec1c59ccf52068ca79eece60153f1a5b0cc58401abc9a146ef4e73756f901e4",
+      "src\\scalptrack\\reliability_training.py": "b9d89b82f5f06171cb76d886a586770db993d571a4d02b4bbda5aa639f1e93e0",
+      "src\\scalptrack\\deep.py": "a06e51cf8b9d18ca7410bb23015f905c9feac7f9fd3047c3ad29827f3259debb",
+      "scripts\\embed_dataset.py": "94de5fbc920ce60ec8ff9ca6e0c4a3ed1cd28bc7c9520aa3489e13eb6f313486"
+    }
+  },
+  "training_images": 7792,
+  "training_groups": 647,
+  "seeds": [
+    17,
+    42,
+    73
+  ],
+  "geometries": [
+    "mobilenet_v2_center_crop_v1",
+    "mobilenet_v2_letterbox_224_v1"
+  ],
+  "candidates_per_inner_fold": 27,
+  "data_review": "pending_qualified_review_no_promotion",
+  "optional_fine_tuning": "not_requested_no_separate_compute_budget",
+  "prepare_only": true
+}

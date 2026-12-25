@@ -1,0 +1,49 @@
+schema_version: reliability-protocol.v1
+seeds: [17, 42, 73]
+outer_folds: 5
+inner_folds: 3
+minimum_folds: 3
+development_gallery_baseline: {head: logistic_regression, C: 0.03, weighting: existing_image_class_balanced, seed: 17, preprocessing: frozen_local_mobilenet_v2_full_image}
+candidates:
+  logistic_regression_C: [0.003, 0.01, 0.03, 0.1, 0.3, 1.0]
+  linear_svc_C: [0.01, 0.1, 1.0]
+  weighting: [existing_image_class_balanced, equal_group, equal_class_equal_group]
+weighting:
+  equal_group: inverse_images_in_group_normalized_to_mean_one
+  equal_class_equal_group: inverse_images_in_group_times_groups_in_class_normalized_to_mean_one
+selection: [group_weighted_macro_f1, lower_worst_class_fpr, lower_warm_latency, lexicographic_experiment_id]
+data_roles:
+  train: nested_grouped_model_selection_and_training_only_error_gallery
+  validation: legacy_calibration_and_policy_development_exposed
+  test: frozen_historical_regression_exposed_not_independent_confirmation
+  external_development: validation_only_source_specific_benchmark_required
+  sealed_confirmation: independent_once_after_candidate_freeze_never_selection
+grouping: connected_copy_patient_case_source_identity_when_known_never_inferred_from_appearance
+metrics:
+  weighting: [image, equal_group]
+  classes: fixed_supported_class_vocabulary
+  undefined: null_with_support_never_zero_imputation
+  reported: deployed_verdict_match_only
+  coverage: fraction_with_reported_condition
+  selective_accuracy: correct_reported_conditions_divided_by_reported_conditions
+  candidate_fpr: threshold_acceptance_before_ood_gate
+  displayed_fpr: final_reported_condition_after_all_gates
+  risk_curve: score_ranked_singleton_predictions_ties_kept_together_not_probability
+bootstrap: {replicates: 2000, seed: 42, unit: whole_connected_group, paired: true, confidence: 0.95}
+targets:
+  GATE-001: {upload_roi_identity_regressions_pass: true}
+  GATE-002: {ui_cli_json_csv_png_provenance_agree: true}
+  GATE-003: {training_cv_macro_f1_gain_min: 0.03, paired_interval_lower_gt: 0}
+  TARGET-001: {historical_macro_f1: 0.60, historical_telogen_recall: 0.40, aspirational_only: true}
+  TARGET-002: {development_precision_min: 0.80, development_fpr_max: 0.10, accepted_groups_min: 5}
+  GATE-004: {positive_groups_min: 20, accepted_groups_min: 20, precision_min: 0.80, fpr_max: 0.10, precision_interval_lower_min: 0.65}
+  GATE-005: {negative_any_condition_report_rate_max: 0.10, interval_and_source_breakdown_required: true}
+  GATE-006: {supported_condition_coverage_min: 0.30, per_class_coverage_required: true}
+  GATE-007: {confirmation_macro_f1_regression_max: 0.02, uncertain_result: inconclusive}
+acquisition:
+  per_class_positive_development: 30
+  per_class_positive_confirmation: 50
+  healthy_per_role: 100
+  unsupported_or_non_scalp_per_role: 100
+  domains: [full_image, manually_annotated_roi]
+  qualified_label_review_required: true

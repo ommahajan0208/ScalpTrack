@@ -1,0 +1,25 @@
+{
+  "images": 12000,
+  "revised_groups": 235,
+  "eligible_old_groups": 920,
+  "old_split_crossings": 68,
+  "known_pairs_joined": 14,
+  "retained_images": 11585,
+  "retained_groups": 233,
+  "development_groups": 186,
+  "holdout_groups": 47,
+  "holdout_images": 2436,
+  "development_mean_macro_f1": {
+    "baseline": 0.48780868831478985,
+    "combined": 0.5225781961403893,
+    "kernel": 0.504059635019402,
+    "two_view": 0.5168148980884666
+  },
+  "stratified_paired_holdout_difference_95": [
+    0.016483191724021934,
+    0.12387155437792279
+  ],
+  "baseline": 0.4355127236093769,
+  "candidate": 0.5008162005507002,
+  "recipe": "combined"
+}

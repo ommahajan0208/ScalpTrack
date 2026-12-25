@@ -1,0 +1,12 @@
+{
+  "selected": "combined",
+  "baseline": 0.4355127236093769,
+  "candidate": 0.5008162005507002,
+  "paired_difference_interval": {
+    "replicates": 2000,
+    "defined_replicates": 1506,
+    "seed": 42,
+    "lower": null,
+    "upper": null
+  }
+}

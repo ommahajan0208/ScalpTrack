@@ -1,0 +1,6 @@
+{
+  "protocol_digest": "e67c7b5235406b60cd4dbe25e8f5df526487a8cbe5a360a73a9b39e8a2027f91",
+  "source_predictions": "outputs\\results\\reliability\\phase3\\historical_test\\predictions.jsonl",
+  "source_predictions_sha256": "70d6709973c5cc02a4df7608860f7472eff81b1f3be1e84a8c03f80d5c7a479f",
+  "mode": "saved_predictions_only_no_new_inference_or_selection"
+}

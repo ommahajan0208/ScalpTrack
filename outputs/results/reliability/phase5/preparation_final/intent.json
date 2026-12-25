@@ -1,0 +1,61 @@
+{
+  "protocol_digest": "e67c7b5235406b60cd4dbe25e8f5df526487a8cbe5a360a73a9b39e8a2027f91",
+  "settings": {
+    "schema_version": "reporting-development.v1",
+    "score_families": [
+      "legacy_match",
+      "calibrated_head"
+    ],
+    "seed": 17,
+    "legacy_reference": {
+      "head": "logistic_regression",
+      "C": 0.03,
+      "weighting": "existing_image_class_balanced",
+      "similarity_weights": [
+        0.0,
+        10.0,
+        20.0
+      ],
+      "folds": 3
+    },
+    "class_targets": {
+      "precision_min": 0.8,
+      "fpr_max": 0.1,
+      "accepted_groups_min": 5
+    },
+    "ood_negative_false_report_max": 0.1,
+    "negative_kinds_required": [
+      "healthy",
+      "non_scalp"
+    ],
+    "domains": [
+      "full_image",
+      "roi"
+    ],
+    "selection": [
+      "eligible_class_macro_recall",
+      "selective_accuracy",
+      "calibrated_head"
+    ],
+    "healthy_reporting": false,
+    "promotion": false
+  },
+  "definition_sha256": "bf42c6d746b06eccb3f8ce9e0293bb63ca6a1be32967921b97c55ad1ae57585e",
+  "config_hash": "acbb16be046776cf4a1d9073d483b5865ce68461cb681eb9863267fecb825561",
+  "candidate_sha256": null,
+  "external_manifest_sha256": null,
+  "prepare_only": true,
+  "promoted": false,
+  "sources": {
+    "scripts\\develop_reporting_policy.py": "a219ee60d9a2cd1e6824590c38137ffd316e3fe6173e8d21f966c555b489e9f2",
+    "src\\scalptrack\\reliability_policy.py": "91a98fb5cefbe56ef22491076d874e1bcdb30a269d3cdef0580c950fb82a04ee",
+    "src\\scalptrack\\reliability_scoring.py": "cb265e6e9fd1a4c5125c746bb40d4fc856bfc81ee27d492a355572a90c098d85",
+    "src\\scalptrack\\decision_policy.py": "b4a3ef6636fb82549d242be253818505e3b55628b830182b38c3acf06dbc24f6",
+    "src\\scalptrack\\deep.py": "b4855a81102ef1dede719a7b19adb686f8473a4b3ab04569bd2d435a6bc6ae2b",
+    "src\\scalptrack\\reliability_training.py": "2b2e1ea14a74ca40ac7ac42fd6c19fe78b4e814eeecff5b586494d99894ed039",
+    "src\\scalptrack\\reliability_metrics.py": "4855dab7c1e48bcc3e1218a9cf6176f75251618fb86a1a739161ec38f63191a3",
+    "src\\scalptrack\\io_utils.py": "1c6466403cb19ae4a6bc2b524654cadea20e8409c5b25b54548bc7b78d28e333",
+    "scripts\\embed_dataset.py": "94de5fbc920ce60ec8ff9ca6e0c4a3ed1cd28bc7c9520aa3489e13eb6f313486",
+    "app\\engine.py": "43425c0e1e2548e50c580b1777af6819b32889c61444ea69b65330eaae056391"
+  }
+}

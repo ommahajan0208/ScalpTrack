@@ -1,0 +1,9 @@
+{
+  "protocol_digest": "e67c7b5235406b60cd4dbe25e8f5df526487a8cbe5a360a73a9b39e8a2027f91",
+  "role": "test",
+  "model_sha256": "e47ced87281f16e05a1ebac5b6cdee8f3aa3d38f7d6ddf48bbf673e7a588e417",
+  "policy_id": "class_specific_match_v1:acbb16be046776cf4a1d9073d483b5865ce68461cb681eb9863267fecb825561",
+  "preprocessing_version": "mobilenet_v2_center_crop_v1",
+  "domain": "full_image_app_decode_and_downscale",
+  "purpose": "exposed_legacy_baseline_no_selection_or_independent_claim"
+}

@@ -1,0 +1,5 @@
+copy_group_v2,canonical_label,split_v2,images
+g30,contact_dermatitis,test,207
+g30,seborrheic_dermatitis,test,30
+g547,psoriasis,train,6
+g547,seborrheic_dermatitis,train,1

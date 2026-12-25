@@ -1,0 +1,47 @@
+{
+  "protocol_digest": "e67c7b5235406b60cd4dbe25e8f5df526487a8cbe5a360a73a9b39e8a2027f91",
+  "provenance": {
+    "config_sha256": "acbb16be046776cf4a1d9073d483b5865ce68461cb681eb9863267fecb825561",
+    "weights_sha256": "7ebf99e03e254b273379b23edca7ec0da9f48273b23a332b93c1c99d49e86e8f",
+    "source_manifest_sha256": "0d4016109ef470ef2f28abc2d1ad4e3af6b33909fb9eaa415d1fc93c8383ffc4",
+    "python": "3.11.9",
+    "roi_annotations_sha256": null,
+    "packages": {
+      "numpy": "2.4.6",
+      "pandas": "3.1.2",
+      "scikit-learn": "1.9.1",
+      "torch": "2.6.0+cpu",
+      "torchvision": "0.21.0+cpu",
+      "joblib": "1.6.0"
+    },
+    "source_sha256": {
+      "C:\\Users\\OM MAHAJAN\\Dev_Om\\hackathon\\ScalpTrack\\scripts\\train_reliability.py": "6925ed66584186d0a8ff96921096b55bbd636c6ff661febdda65ddd5a2a7df29",
+      "src\\scalptrack\\reliability_training.py": "2b2e1ea14a74ca40ac7ac42fd6c19fe78b4e814eeecff5b586494d99894ed039",
+      "src\\scalptrack\\deep.py": "a06e51cf8b9d18ca7410bb23015f905c9feac7f9fd3047c3ad29827f3259debb",
+      "scripts\\embed_dataset.py": "94de5fbc920ce60ec8ff9ca6e0c4a3ed1cd28bc7c9520aa3489e13eb6f313486",
+      "src\\scalptrack\\reliability_probes.py": "f2a22e94f6027b077a5261cc78102aeba5e2aa55f3e465b3edf477559254351d",
+      "src\\scalptrack\\reliability_protocol.py": "181540939dd0cb7f7d4c34a597802110921112d3605116a01321455c154a1ecb",
+      "src\\scalptrack\\reliability_metrics.py": "7a97fad22594cf842da98022f7ed59dc7bfc96abf7e707503b3ed85cca409e36",
+      "src\\scalptrack\\cache_utils.py": "df5178130156db87f5faa819cf60e2bb246d39f37dc837d88efff42c598f2442"
+    }
+  },
+  "training_images": 7792,
+  "training_groups": 647,
+  "seeds": [
+    17,
+    42,
+    73
+  ],
+  "geometries": [
+    "mobilenet_v2_center_crop_v1",
+    "mobilenet_v2_letterbox_224_v1"
+  ],
+  "candidates_per_inner_fold": 27,
+  "estimated_estimator_fits_min_max": [
+    2283,
+    2580
+  ],
+  "data_review": "pending_qualified_review_no_promotion",
+  "optional_fine_tuning": "not_requested_no_separate_compute_budget",
+  "prepare_only": true
+}

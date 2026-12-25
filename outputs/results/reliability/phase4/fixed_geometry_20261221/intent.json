@@ -1,0 +1,22 @@
+{
+  "schema": "fixed-geometry-comparison.v1",
+  "protocol_digest": "e67c7b5235406b60cd4dbe25e8f5df526487a8cbe5a360a73a9b39e8a2027f91",
+  "recipe": {
+    "head": "logistic_regression",
+    "C": 0.03,
+    "weighting": "existing_image_class_balanced"
+  },
+  "scope": "fixed_recipe_TRAIN_outer_folds_no_hyperparameter_selection_no_calibration",
+  "source_sha256": "9f356c2606664175c588316ecd472f5379ebb6cea0b120d186c38bce692197f7",
+  "cache_sha256": {
+    "mobilenet_v2_center_crop_v1": "71c08a0602042c06a32daf9b7be2de2493df793ff44f9d3bbfbe4781ea84e526",
+    "mobilenet_v2_letterbox_224_v1": "30690f2e7371a2645831825542c44f33d4c2a9e70e04042554a2b4bdcbefd2b5"
+  },
+  "seeds": [
+    17,
+    42,
+    73
+  ],
+  "promoted": false,
+  "original_GATE_003": "not_evaluated_full_nested_calibrated_candidate_required"
+}

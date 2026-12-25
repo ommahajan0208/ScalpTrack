@@ -1,0 +1,13 @@
+{
+  "recipe": {
+    "head": "logistic_regression",
+    "C": 0.03,
+    "weighting": "existing_image_class_balanced",
+    "seed": 17,
+    "preprocessing": "frozen_local_mobilenet_v2_full_image"
+  },
+  "protocol_digest": "e67c7b5235406b60cd4dbe25e8f5df526487a8cbe5a360a73a9b39e8a2027f91",
+  "scope": "training_only_outer_fold_fixed_head_baseline_no_candidate_selection",
+  "scorer": "head_argmax_only_no_legacy_references_or_validation_thresholds",
+  "embedding_digest": "9aabecfc782851b0c8c8d68fbe03832683383d48dc41b6b38f7a1bef41c21250"
+}

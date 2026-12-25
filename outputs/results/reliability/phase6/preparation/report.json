@@ -1,0 +1,42 @@
+{
+  "status": "research_only",
+  "promoted": false,
+  "candidate_sha256": null,
+  "legacy_artifact_sha256": "e47ced87281f16e05a1ebac5b6cdee8f3aa3d38f7d6ddf48bbf673e7a588e417",
+  "gates": {
+    "GATE-001": {
+      "status": "unmeasurable",
+      "reason": "candidate_bound_correctness_evidence_required"
+    },
+    "GATE-002": {
+      "status": "unmeasurable",
+      "reason": "candidate_bound_correctness_evidence_required"
+    },
+    "GATE-003": {
+      "status": "unmeasurable",
+      "reason": "completed_train_only_candidate_comparison_required"
+    },
+    "GATE-004": {
+      "status": "unmeasurable",
+      "reason": "new_qualified_sealed_confirmation_required"
+    },
+    "GATE-005": {
+      "status": "unmeasurable",
+      "reason": "new_qualified_sealed_confirmation_required"
+    },
+    "GATE-006": {
+      "status": "unmeasurable",
+      "reason": "new_qualified_sealed_confirmation_required"
+    },
+    "GATE-007": {
+      "status": "unmeasurable",
+      "reason": "new_qualified_sealed_confirmation_required"
+    }
+  },
+  "historical_evaluation": "not_run_no_frozen_candidate",
+  "confirmation_evaluation": "not_run_no_qualified_data",
+  "limitations": [
+    "No measured model improvement or independent performance claim.",
+    "Qualified review, frozen Phase 4/5 artifacts and independent data remain prerequisites."
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "protocol_digest": "e67c7b5235406b60cd4dbe25e8f5df526487a8cbe5a360a73a9b39e8a2027f91",
+  "settings": {
+    "schema_version": "reporting-development.v1",
+    "score_families": [
+      "legacy_match",
+      "calibrated_head"
+    ],
+    "seed": 17,
+    "legacy_reference": {
+      "head": "logistic_regression",
+      "C": 0.03,
+      "weighting": "existing_image_class_balanced",
+      "similarity_weights": [
+        0.0,
+        10.0,
+        20.0
+      ],
+      "folds": 3
+    },
+    "class_targets": {
+      "precision_min": 0.8,
+      "fpr_max": 0.1,
+      "accepted_groups_min": 5
+    },
+    "ood_negative_false_report_max": 0.1,
+    "negative_kinds_required": [
+      "healthy",
+      "non_scalp"
+    ],
+    "domains": [
+      "full_image",
+      "roi"
+    ],
+    "selection": [
+      "eligible_class_macro_recall",
+      "selective_accuracy",
+      "calibrated_head"
+    ],
+    "healthy_reporting": false,
+    "promotion": false
+  },
+  "definition_sha256": "bf42c6d746b06eccb3f8ce9e0293bb63ca6a1be32967921b97c55ad1ae57585e",
+  "config_hash": "acbb16be046776cf4a1d9073d483b5865ce68461cb681eb9863267fecb825561",
+  "candidate_sha256": null,
+  "external_manifest_sha256": null,
+  "prepare_only": true,
+  "promoted": false,
+  "sources": {
+    "scripts\\develop_reporting_policy.py": "8eeb0bdb5754407d2b9536a68b9fa68467954318f29756548bb71f39b595b3a8",
+    "src\\scalptrack\\reliability_policy.py": "a2dd6c70fdad79caa1314fc086796ca8ceb7093e617f3d87d7b24805d956553e",
+    "src\\scalptrack\\reliability_scoring.py": "cb265e6e9fd1a4c5125c746bb40d4fc856bfc81ee27d492a355572a90c098d85",
+    "src\\scalptrack\\decision_policy.py": "0f53c929db4614319b53f119bd3b404ee1faee4729fafc2d5f1620dea17fee77"
+  }
+}

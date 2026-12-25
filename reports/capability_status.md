@@ -1,8 +1,12 @@
-# ScalpTrack capability status
+# ScalpTrack capability status (October 2026 snapshot)
+
+For the December 23, 2026 corpus audit and holdout scores, see the [regrouped evaluation](corpus_regroup/results.md). The tables below describe the historical notebook run. Data availability, training status, and test counts in that snapshot describe that run only.
 
 Generated 2026-10-25T21:05:01 by `scripts/generate_report.py` from files on disk.
 
-## Automated tests
+Current verification on December 23, 2026: **328 tests passed**, including offline model integration, on Windows with Python 3.11.9.
+
+## Historical automated tests
 
 `pytest`: **151 passed in 31.17s** (exit code 0)
 
